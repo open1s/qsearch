@@ -1,6 +1,6 @@
 # Local Daemon HTTP API
 
-This document describes the current user-facing HTTP API exposed by the local `open-websearch` daemon.
+This document describes the current user-facing HTTP API exposed by the local `qsearch` daemon.
 
 This API is intended for:
 - local scripts
@@ -199,7 +199,7 @@ Request body:
 
 ```json
 {
-  "url": "https://github.com/Aas-ee/open-webSearch"
+  "url": "https://github.com/open1s/qsearch"
 }
 ```
 
@@ -208,7 +208,7 @@ Example:
 ```bash
 curl --noproxy '*' -X POST http://127.0.0.1:3210/fetch-github-readme \
   -H "Content-Type: application/json" \
-  -d '{"url":"https://github.com/Aas-ee/open-webSearch"}'
+  -d '{"url":"https://github.com/open1s/qsearch"}'
 ```
 
 Success payload shape:
@@ -217,7 +217,7 @@ Success payload shape:
 {
   "status": "ok",
   "data": {
-    "url": "https://github.com/Aas-ee/open-webSearch",
+    "url": "https://github.com/open1s/qsearch",
     "content": "# README\n..."
   },
   "error": null,

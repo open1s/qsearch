@@ -43,11 +43,11 @@ function testValidateArticleUrl(): void {
 
 function testValidateGithubRepositoryUrl(): void {
     assert(
-        validateGithubRepositoryUrl('https://github.com/Aas-ee/open-webSearch'),
+        validateGithubRepositoryUrl('https://github.com/open1s/qsearch'),
         'https github repo url should be valid'
     );
     assert(
-        validateGithubRepositoryUrl('git@github.com:Aas-ee/open-webSearch.git'),
+        validateGithubRepositoryUrl('git@github.com:open1s/qsearch.git'),
         'ssh github repo url should be valid'
     );
     assert(
@@ -55,7 +55,7 @@ function testValidateGithubRepositoryUrl(): void {
         'single-segment github path should be invalid'
     );
     assert(
-        !validateGithubRepositoryUrl('https://gitlab.com/Aas-ee/open-webSearch'),
+        !validateGithubRepositoryUrl('https://gitlab.com/open1s/qsearch'),
         'non-github host should be invalid'
     );
 

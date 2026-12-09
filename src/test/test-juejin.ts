@@ -5,7 +5,7 @@ async function testJuejin() {
   console.log('🔍 Starting Juejin search test...');
 
   try {
-    const query = 'openwebsearch';
+    const query = 'qsearch';
     const maxResults = 30;
 
     console.log(`📝 Search query: ${query}`);

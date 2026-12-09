@@ -77,7 +77,7 @@ export const config: AppConfig = {
 const validSearchEngines = ['bing', 'duckduckgo', 'exa', 'brave', 'baidu', 'csdn', 'linuxdo', 'juejin', 'startpage', 'sogou', 'hackernews', 'keenable'];
 const validSearchModes = ['request', 'auto', 'playwright'];
 const validPlaywrightPackages = ['auto', 'playwright', 'playwright-core'];
-const quietStartupLogs = process.env.OPEN_WEBSEARCH_QUIET_STARTUP === 'true';
+const quietStartupLogs = process.env.QSEARCH_QUIET_STARTUP === 'true';
 
 // Validate default search engine
 if (!validSearchEngines.includes(config.defaultSearchEngine)) {

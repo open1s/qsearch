@@ -1,28 +1,27 @@
 <div align="center">
 
-# Open-WebSearch
+# QSearch
 
-[![ModelScope](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/Aas-ee/3af09e0f4c7821fb2e9acb96483a5ff0/raw/badge.json&color=%23de5a16)](https://www.modelscope.cn/mcp/servers/Aasee1/open-webSearch)
-[![smithery badge](https://smithery.ai/badge/@Aas-ee/open-websearch)](https://smithery.ai/server/@Aas-ee/open-websearch)
-![Version](https://img.shields.io/github/v/release/Aas-ee/open-websearch)
-![License](https://img.shields.io/github/license/Aas-ee/open-websearch)
-![Issues](https://img.shields.io/github/issues/Aas-ee/open-websearch)
+[![smithery badge](https://smithery.ai/badge/@open1s/qsearch)](https://smithery.ai/server/@open1s/qsearch)
+![Version](https://img.shields.io/github/v/release/open1s/qsearch)
+![License](https://img.shields.io/github/license/open1s/qsearch)
+![Issues](https://img.shields.io/github/issues/open1s/qsearch)
 
 **[🇨🇳 中文](./README-zh.md) | 🇺🇸 English**
 
 </div>
 
-`open-websearch` provides an MCP server, CLI, and local daemon, and can also be paired with skill-guided agent workflows for live web search and content retrieval without API keys.
+`qsearch` provides an MCP server, CLI, and local daemon, and can also be paired with skill-guided agent workflows for live web search and content retrieval without API keys.
 
 ## Sponsor
 
 <div align="center">
-  <a href="https://www.swiftproxy.net/?ref=openwebSearch" rel="sponsored">
+  <a href="https://www.swiftproxy.net/?ref=qsearch" rel="sponsored">
     <img src="./docs/assets/sponsors/a69c410018edd7c45bffd4864629e25b.png" alt="Swiftproxy" width="600">
   </a>
 </div>
 
-> [**Swiftproxy**](https://www.swiftproxy.net/?ref=openwebSearch) provides high-quality static residential proxies with stable IPs for multi-account management, automation, web scraping, and secure online operations. Protect your accounts with clean IPs and reliable proxy infrastructure. Static proxy traffic is valid for 30 days with unlimited usage. Get **10% off** with code **`PROXY90`**.
+> [**Swiftproxy**](https://www.swiftproxy.net/?ref=qsearch) provides high-quality static residential proxies with stable IPs for multi-account management, automation, web scraping, and secure online operations. Protect your accounts with clean IPs and reliable proxy infrastructure. Static proxy traffic is valid for 30 days with unlimited usage. Get **10% off** with code **`PROXY90`**.
 
 ## Features
 
@@ -52,54 +51,54 @@
 ## Choose the Right Path
 
 - `MCP`
-  - Best when you want to connect `open-websearch` to Claude Desktop, Cherry Studio, Cursor, or another MCP client.
+  - Best when you want to connect `qsearch` to Claude Desktop, Cherry Studio, Cursor, or another MCP client.
 - `CLI`
   - Best for one-shot local commands, shell scripts, and direct terminal usage.
 - `Local daemon`
-  - Best when you want a reusable long-lived local HTTP service exposing `status`, `GET /health`, and `POST /search` / `POST /fetch-*`. Start it explicitly with `open-websearch serve` and check it with `open-websearch status`.
+  - Best when you want a reusable long-lived local HTTP service exposing `status`, `GET /health`, and `POST /search` / `POST /fetch-*`. Start it explicitly with `qsearch serve` and check it with `qsearch status`.
 - `Skill`
   - Best as an agent-facing guidance layer for setup and usage. A skill does not replace MCP, CLI, or the local daemon; it typically works together with the CLI and/or local daemon to help an agent discover, activate, and use the smallest working path.
 
 ## Use with a Skill
 
-Install the `open-websearch` skill for your agent first:
+Install the `qsearch` skill for your agent first:
 
 ```bash
-npx skills add https://github.com/Aas-ee/open-webSearch --skill open-websearch
+npx skills add https://github.com/open1s/qsearch --skill qsearch
 ```
 
-On first use, the skill typically follows this path: detect whether a usable `open-websearch` path already exists, guide setup/enablement if it does not, validate that the capability is active, and only then continue with search or fetch through the smallest working path.
+On first use, the skill typically follows this path: detect whether a usable `qsearch` path already exists, guide setup/enablement if it does not, validate that the capability is active, and only then continue with search or fetch through the smallest working path.
 
 If the current environment cannot complete setup or activation automatically, you can explicitly have the agent start the local daemon first:
 
 ```bash
-open-websearch serve
-open-websearch status
+qsearch serve
+qsearch status
 ```
 
 Keep installation proxy settings separate from runtime proxy settings:
 
 - Installation proxy / mirror
-  - Use this when the skill or agent is installing `open-websearch`, `playwright`, or other npm packages.
+  - Use this when the skill or agent is installing `qsearch`, `playwright`, or other npm packages.
   - In restricted networks, npm-specific flags or npm config often work better than generic shell proxy variables, for example:
 
 ```bash
-npm --proxy http://127.0.0.1:7890 --https-proxy http://127.0.0.1:7890 install -g open-websearch
+npm --proxy http://127.0.0.1:7890 --https-proxy http://127.0.0.1:7890 install -g @open1s/qsearch
 ```
 
 - Runtime proxy
   - Use this when the daemon is already installed and is about to perform live `search` / `fetch` work.
-  - This affects the `open-websearch` network traffic after `serve` starts, for example:
+  - This affects the `qsearch` network traffic after `serve` starts, for example:
 
 ```bash
-USE_PROXY=true PROXY_URL=http://127.0.0.1:7890 open-websearch serve
+USE_PROXY=true PROXY_URL=http://127.0.0.1:7890 qsearch serve
 ```
 
 If the agent can only get through the package-install step with npm proxy settings, but live search/fetch also needs a proxy after startup, those are two separate configuration steps and should be handled separately.
 
 ## CLI and Local Daemon
 
-CLI is for one-shot execution. The local daemon is a long-lived local HTTP service for repeated calls with lower startup friction. Use `open-websearch serve` as the explicit daemon start command and `open-websearch status` as the explicit daemon status command.
+CLI is for one-shot execution. The local daemon is a long-lived local HTTP service for repeated calls with lower startup friction. Use `qsearch serve` as the explicit daemon start command and `qsearch status` as the explicit daemon status command.
 
 Action commands such as `search` and `fetch-web` try the default local daemon first when it is available. If you pass `--daemon-url`, that daemon path becomes explicit and silent fallback to direct execution is disabled.
 
@@ -113,14 +112,14 @@ Start the local daemon:
 
 ```bash
 npm run serve
-# globally installed: open-websearch serve
+# globally installed: qsearch serve
 ```
 
 Check status:
 
 ```bash
 npm run status -- --json
-# globally installed: open-websearch status --json
+# globally installed: qsearch status --json
 ```
 
 Run a one-shot local CLI search:
@@ -130,7 +129,7 @@ npm run search:cli -- "open web search" --json
 ```
 
 Notes:
-- Bare `open-websearch` is the MCP server compatibility entrypoint, not the recommended daemon start command for agent automation.
+- Bare `qsearch` is the MCP server compatibility entrypoint, not the recommended daemon start command for agent automation.
 - For content extraction, prefer searching first and then fetching a more specific result page. Some homepages and JS-heavy landing pages may not expose readable article text through `fetch-web`.
 
 For the local daemon HTTP API (`serve`, `status`, `GET /health`, `POST /search`, `POST /fetch-*`), see [docs/http-api.md](docs/http-api.md).
@@ -143,7 +142,7 @@ For the local daemon HTTP API (`serve`, `status`, `GET /health`, `POST /search`,
 
 ## Installation Guide
 
-If you are using `open-websearch` as an MCP server, continue with the MCP-oriented setup below.
+If you are using `qsearch` as an MCP server, continue with the MCP-oriented setup below.
 
 ### NPX Quick Start (Recommended)
 
@@ -151,20 +150,20 @@ The fastest way to get started:
 
 ```bash
 # Basic usage
-npx open-websearch@latest
+npx @open1s/qsearch@latest
 
 # With environment variables (Linux/macOS)
-DEFAULT_SEARCH_ENGINE=duckduckgo ENABLE_CORS=true npx open-websearch@latest
+DEFAULT_SEARCH_ENGINE=duckduckgo ENABLE_CORS=true npx @open1s/qsearch@latest
 
 # Windows PowerShell
-$env:DEFAULT_SEARCH_ENGINE="duckduckgo"; $env:ENABLE_CORS="true"; npx open-websearch@latest
+$env:DEFAULT_SEARCH_ENGINE="duckduckgo"; $env:ENABLE_CORS="true"; npx @open1s/qsearch@latest
 
 # Windows CMD
-set MODE=stdio && set DEFAULT_SEARCH_ENGINE=duckduckgo && npx open-websearch@latest
+set MODE=stdio && set DEFAULT_SEARCH_ENGINE=duckduckgo && npx @open1s/qsearch@latest
 
 # Cross-platform (requires cross-env, Used for local development)
-npm install -g open-websearch
-npx cross-env DEFAULT_SEARCH_ENGINE=duckduckgo ENABLE_CORS=true open-websearch
+npm install -g @open1s/qsearch
+npx cross-env DEFAULT_SEARCH_ENGINE=duckduckgo ENABLE_CORS=true qsearch
 ```
 
 **Environment Variables:**
@@ -189,7 +188,7 @@ npx cross-env DEFAULT_SEARCH_ENGINE=duckduckgo ENABLE_CORS=true open-websearch
 | `PLAYWRIGHT_CDP_ENDPOINT` | empty | Valid Chromium CDP endpoint | Connect to an existing Chromium instance over CDP |
 | `PLAYWRIGHT_HEADLESS` | `true` | `true`, `false` | Whether Playwright Chromium runs in headless mode |
 | `PLAYWRIGHT_NAVIGATION_TIMEOUT_MS` | `20000` | Positive integer | Timeout for Playwright navigation and Bing result waits |
-| `OPEN_WEBSEARCH_PROFILE_DIR` | `<tmpdir>/open-websearch-browser-profiles` | Any writable directory | Base directory for persistent local browser profiles (see browser state note below) |
+| `QSEARCH_PROFILE_DIR` | `<tmpdir>/qsearch-browser-profiles` | Any writable directory | Base directory for persistent local browser profiles (see browser state note below) |
 | `MCP_TOOL_SEARCH_NAME` | `search` | Valid MCP tool name | Custom name for the search tool; set to `<disabled>` (quote as `'<disabled>'` in bash/zsh, `"<disabled>"` in Windows cmd) to disable the tool. Invalid names fallback to default with a warning
 | `MCP_TOOL_FETCH_LINUXDO_NAME` | `fetchLinuxDoArticle` | Valid MCP tool name | Custom name for the Linux.do article fetch tool; set to `<disabled>` (quote as `'<disabled>'` in bash/zsh, `"<disabled>"` in Windows cmd) to disable the tool. Invalid names fallback to default with a warning
 | `MCP_TOOL_FETCH_CSDN_NAME` | `fetchCsdnArticle` | Valid MCP tool name | Custom name for the CSDN article fetch tool; set to `<disabled>` (quote as `'<disabled>'` in bash/zsh, `"<disabled>"` in Windows cmd) to disable the tool. Invalid names fallback to default with a warning
@@ -200,25 +199,25 @@ npx cross-env DEFAULT_SEARCH_ENGINE=duckduckgo ENABLE_CORS=true open-websearch
 **Common configurations:**
 ```bash
 # Enable proxy for restricted regions
-USE_PROXY=true PROXY_URL=http://127.0.0.1:7890 npx open-websearch@latest
+USE_PROXY=true PROXY_URL=http://127.0.0.1:7890 npx @open1s/qsearch@latest
 
 # Only if a target website has a broken certificate chain
-FETCH_WEB_INSECURE_TLS=true npx open-websearch@latest
+FETCH_WEB_INSECURE_TLS=true npx @open1s/qsearch@latest
 
 # Request first, then fallback to Playwright if available
-SEARCH_MODE=auto npx open-websearch@latest
+SEARCH_MODE=auto npx @open1s/qsearch@latest
 
 # Force request-only Bing search
-SEARCH_MODE=request npx open-websearch@latest
+SEARCH_MODE=request npx @open1s/qsearch@latest
 
 # Rename search tool to webSearch
-MCP_TOOL_SEARCH_NAME=webSearch npx open-websearch@latest
+MCP_TOOL_SEARCH_NAME=webSearch npx @open1s/qsearch@latest
 
 # Disable search tool
-MCP_TOOL_SEARCH_NAME='<disabled>' npx open-websearch@latest
+MCP_TOOL_SEARCH_NAME='<disabled>' npx @open1s/qsearch@latest
 
 # Full configuration
-DEFAULT_SEARCH_ENGINE=duckduckgo ENABLE_CORS=true USE_PROXY=true PROXY_URL=http://127.0.0.1:7890 PORT=8080 npx open-websearch@latest
+DEFAULT_SEARCH_ENGINE=duckduckgo ENABLE_CORS=true USE_PROXY=true PROXY_URL=http://127.0.0.1:7890 PORT=8080 npx @open1s/qsearch@latest
 ```
 > **Note:** The `<disabled>` sentinel contains shell-special characters. In bash/zsh, quote it as `'<disabled>'`; in Windows cmd, use double quotes `"<disabled>"`.
 
@@ -228,24 +227,24 @@ Browser-enhanced Bing fallback is opt-in. The published package does not bundle 
 ```bash
 npm install playwright
 npx playwright install chromium
-SEARCH_MODE=auto npx open-websearch@latest
+SEARCH_MODE=auto npx @open1s/qsearch@latest
 ```
 
 2. Reuse an existing browser binary with a slim client:
 ```bash
 npm install playwright-core
-PLAYWRIGHT_PACKAGE=playwright-core PLAYWRIGHT_EXECUTABLE_PATH=/path/to/chromium SEARCH_MODE=auto npx open-websearch@latest
+PLAYWRIGHT_PACKAGE=playwright-core PLAYWRIGHT_EXECUTABLE_PATH=/path/to/chromium SEARCH_MODE=auto npx @open1s/qsearch@latest
 ```
 
 3. Reuse a Playwright package that already exists elsewhere on the machine:
 ```bash
-PLAYWRIGHT_MODULE_PATH=/absolute/path/to/node_modules/playwright SEARCH_MODE=playwright npx open-websearch@latest
+PLAYWRIGHT_MODULE_PATH=/absolute/path/to/node_modules/playwright SEARCH_MODE=playwright npx @open1s/qsearch@latest
 ```
 
 4. Connect to an existing remote browser:
 ```bash
 npm install playwright-core
-PLAYWRIGHT_PACKAGE=playwright-core PLAYWRIGHT_WS_ENDPOINT=ws://127.0.0.1:3000/ SEARCH_MODE=auto npx open-websearch@latest
+PLAYWRIGHT_PACKAGE=playwright-core PLAYWRIGHT_WS_ENDPOINT=ws://127.0.0.1:3000/ SEARCH_MODE=auto npx @open1s/qsearch@latest
 ```
 
 5. Reuse a local Chrome/Chromium session over CDP:
@@ -253,10 +252,10 @@ PLAYWRIGHT_PACKAGE=playwright-core PLAYWRIGHT_WS_ENDPOINT=ws://127.0.0.1:3000/ S
 npm install playwright-core
 
 # Start Chrome/Chromium with a debugging port first
-chrome --remote-debugging-port=9222 --user-data-dir=/tmp/open-websearch-chrome
+chrome --remote-debugging-port=9222 --user-data-dir=/tmp/qsearch-chrome
 
 # Then connect through CDP
-PLAYWRIGHT_PACKAGE=playwright-core PLAYWRIGHT_CDP_ENDPOINT=http://127.0.0.1:9222 SEARCH_MODE=auto npx open-websearch@latest
+PLAYWRIGHT_PACKAGE=playwright-core PLAYWRIGHT_CDP_ENDPOINT=http://127.0.0.1:9222 SEARCH_MODE=auto npx @open1s/qsearch@latest
 ```
 This is the most practical setup when you want to reuse your own logged-in or previously verified browser session.
 
@@ -266,12 +265,12 @@ npm install playwright-core
 
 & "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe" `
   --remote-debugging-port=9222 `
-  --user-data-dir="$env:TEMP\open-websearch-chrome"
+  --user-data-dir="$env:TEMP\qsearch-chrome"
 
 $env:PLAYWRIGHT_PACKAGE="playwright-core"
 $env:PLAYWRIGHT_CDP_ENDPOINT="http://127.0.0.1:9222"
 $env:SEARCH_MODE="auto"
-npx open-websearch@latest
+npx @open1s/qsearch@latest
 ```
 
 Mode behavior:
@@ -288,9 +287,9 @@ Notes:
 
 Browser state note (local shared profiles):
 - Local browser mode reuses persistent contexts/pages across fetches and across process restarts. Cookies, storage, cache, and Service Worker state for the same origin therefore persist between browser-mode fetches.
-- This is intentional for single-user, stateful scraping (it keeps anti-bot state warm and avoids repeated browser launches). If you share a daemon between mutually distrusting callers, connect those callers to an isolated browser via `PLAYWRIGHT_WS_ENDPOINT`/`PLAYWRIGHT_CDP_ENDPOINT` instead of relying on local shared profiles, or point each caller at its own `OPEN_WEBSEARCH_PROFILE_DIR`.
+- This is intentional for single-user, stateful scraping (it keeps anti-bot state warm and avoids repeated browser launches). If you share a daemon between mutually distrusting callers, connect those callers to an isolated browser via `PLAYWRIGHT_WS_ENDPOINT`/`PLAYWRIGHT_CDP_ENDPOINT` instead of relying on local shared profiles, or point each caller at its own `QSEARCH_PROFILE_DIR`.
 - This shared state is service-level and intended only for anonymous access to public web pages: the service itself never logs into sites, so it should never carry personal credentials. Do not rely on it to store logged-in or personalized sessions. Remote endpoints (`PLAYWRIGHT_WS_ENDPOINT`/`PLAYWRIGHT_CDP_ENDPOINT`) inherit the connected browser's state, so pointing them at a personal logged-in browser also shares that browser's login and personalization state with this service.
-- To clear profile state, delete the browser profile directories under `OPEN_WEBSEARCH_PROFILE_DIR` (default: `<tmpdir>/open-websearch-browser-profiles`) while no local browser is running.
+- To clear profile state, delete the browser profile directories under `QSEARCH_PROFILE_DIR` (default: `<tmpdir>/qsearch-browser-profiles`) while no local browser is running.
 
 ### Local Installation
 
@@ -310,8 +309,8 @@ npm run build
 ```json
 {
   "mcpServers": {
-    "web-search": {
-      "name": "Web Search MCP",
+    "qsearch": {
+      "name": "QSearch MCP",
       "type": "streamableHttp",
       "description": "Multi-engine web search with article fetching",
       "isActive": true,
@@ -325,13 +324,13 @@ npm run build
 ```json
 {
   "mcpServers": {
-    "web-search": {
+    "qsearch": {
       "transport": {
         "type": "streamableHttp",
         "url": "http://localhost:3000/mcp"
       }
     },
-    "web-search-sse": {
+    "qsearch-sse": {
       "transport": {
         "type": "sse",
         "url": "http://localhost:3000/sse"
@@ -345,11 +344,11 @@ npm run build
 ```json
 {
   "mcpServers": {
-    "web-search": {
+    "qsearch": {
       "type": "http",
       "url": "http://localhost:3000/mcp"
     },
-    "web-search-sse": {
+    "qsearch-sse": {
       "type": "sse",
       "url": "http://localhost:3000/sse"
     }
@@ -361,9 +360,9 @@ npm run build
 ```json
 {
   "mcpServers": {
-    "web-search": {
+    "qsearch": {
       "args": [
-        "open-websearch@latest"
+        "@open1s/qsearch@latest"
       ],
       "command": "npx",
       "env": {
@@ -380,13 +379,13 @@ Windows NPX configuration:
 ```json
 {
   "mcpServers": {
-    "web-search": {
+    "qsearch": {
       "command": "cmd",
       "args": [
         "/c",
         "npx",
         "-y",
-        "open-websearch@latest"
+        "@open1s/qsearch@latest"
       ],
       "env": {
         "MODE": "stdio",
@@ -399,7 +398,7 @@ Windows NPX configuration:
 ```
 
 Proxy and TLS notes:
-- open-websearch now disables Axios environment-proxy auto-detection internally and only uses the explicit `USE_PROXY` + `PROXY_URL` path.
+- qsearch now disables Axios environment-proxy auto-detection internally and only uses the explicit `USE_PROXY` + `PROXY_URL` path.
 - When `USE_PROXY=true`, all Axios-based network requests follow the configured `PROXY_URL` path instead of mixing direct requests with environment-proxy behavior.
 - If `PROXY_URL` points to a local rule-based proxy client, that client can still decide which destinations go `DIRECT` and which ones are proxied.
 - If `PROXY_URL` points to a fixed upstream proxy or overseas egress, region-sensitive sites such as Baidu, CSDN, Juejin, Linux.do, or GitHub may behave differently than before.
@@ -411,7 +410,7 @@ Proxy and TLS notes:
 ```json
 {
   "mcpServers": {
-    "open-websearch-local": {
+    "qsearch-local": {
       "command": "node",
       "args": ["C:/path/to/your/project/build/index.js"],
       "env": {
@@ -434,7 +433,7 @@ docker-compose up -d
 
 Or use Docker directly:
 ```bash
-docker run -d --name web-search -p 3000:3000 -e ENABLE_CORS=true -e CORS_ORIGIN=* ghcr.io/aas-ee/open-web-search:latest
+docker run -d --name qsearch -p 3000:3000 -e ENABLE_CORS=true -e CORS_ORIGIN=* ghcr.io/open1s/qsearch:latest
 ```
 
 Environment variable configuration:
@@ -453,16 +452,16 @@ Then configure in your MCP client:
 ```json
 {
   "mcpServers": {
-    "web-search": {
-      "name": "Web Search MCP",
+    "qsearch": {
+      "name": "QSearch MCP",
       "type": "streamableHttp",
       "description": "Multi-engine web search with article fetching",
       "isActive": true,
       "baseUrl": "http://localhost:3000/mcp"
     },
-    "web-search-sse": {
+    "qsearch-sse": {
       "transport": {
-        "name": "Web Search MCP",
+        "name": "QSearch MCP",
         "type": "sse",
         "description": "Multi-engine web search with article fetching",
         "isActive": true,
@@ -493,7 +492,7 @@ For the local daemon HTTP API (`serve`, `status`, `GET /health`, `POST /search`,
 Usage example:
 ```typescript
 use_mcp_tool({
-  server_name: "web-search",
+  server_name: "qsearch",
   tool_name: "search",
   arguments: {
     query: "search content",
@@ -529,7 +528,7 @@ Used to fetch complete content of CSDN blog articles.
 Usage example:
 ```typescript
 use_mcp_tool({
-  server_name: "web-search",
+  server_name: "qsearch",
   tool_name: "fetchCsdnArticle",
   arguments: {
     url: "https://blog.csdn.net/xxx/article/details/xxx"
@@ -559,7 +558,7 @@ Used to fetch complete content of Linux.do forum articles.
 Usage example:
 ```typescript
 use_mcp_tool({
-  server_name: "web-search",
+  server_name: "qsearch",
   tool_name: "fetchLinuxDoArticle",
   arguments: {
     url: "https://xxxx.json"
@@ -589,10 +588,10 @@ Used to fetch README content from GitHub repositories.
 Usage example:
 ```typescript
 use_mcp_tool({
-  server_name: "web-search",
+  server_name: "qsearch",
   tool_name: "fetchGithubReadme",
   arguments: {
-    url: "https://github.com/Aas-ee/open-webSearch"
+    url: "https://github.com/open1s/qsearch"
   }
 })
 ```
@@ -607,7 +606,7 @@ Response example:
 ```json
 [
   {
-    "content": "<div align=\"center\">\n\n# Open-WebSearch MCP Server..."
+    "content": "<div align=\"center\">\n\n# QSearch MCP Server..."
   }
 ]
 ```
@@ -633,10 +632,10 @@ Browser requests are revalidated before continuation, but this process does not 
 Usage example:
 ```typescript
 use_mcp_tool({
-  server_name: "web-search",
+  server_name: "qsearch",
   tool_name: "fetchWebContent",
   arguments: {
-    url: "https://raw.githubusercontent.com/Aas-ee/open-webSearch/main/README.md",
+    url: "https://raw.githubusercontent.com/open1s/qsearch/main/README.md",
     maxChars: 12000,
     renderMode: "auto"
   }
@@ -646,13 +645,13 @@ use_mcp_tool({
 Response example:
 ```json
 {
-  "url": "https://raw.githubusercontent.com/Aas-ee/open-webSearch/main/README.md",
-  "finalUrl": "https://raw.githubusercontent.com/Aas-ee/open-webSearch/main/README.md",
+  "url": "https://raw.githubusercontent.com/open1s/qsearch/main/README.md",
+  "finalUrl": "https://raw.githubusercontent.com/open1s/qsearch/main/README.md",
   "contentType": "text/plain; charset=utf-8",
   "title": "",
   "retrievalMethod": "request",
   "truncated": false,
-  "content": "# Open-WebSearch MCP Server ..."
+  "content": "# QSearch MCP Server ..."
 }
 ```
 
@@ -669,7 +668,7 @@ Used to fetch complete content of Juejin articles.
 Usage example:
 ```typescript
 use_mcp_tool({
-  server_name: "web-search",
+  server_name: "qsearch",
   tool_name: "fetchJuejinArticle",
   arguments: {
     url: "https://juejin.cn/post/7520959840199360563"
@@ -684,7 +683,7 @@ Response example:
 ```json
 [
   {
-    "content": "🚀 开源 AI 联网搜索工具：Open-WebSearch MCP 全新升级，支持多引擎 + 流式响应..."
+    "content": "🚀 开源 AI 联网搜索工具：QSearch MCP 全新升级，支持多引擎 + 流式响应..."
   }
 ]
 ```
@@ -740,7 +739,7 @@ To enable automatic Docker image building and publishing, please add the followi
 - `ACR_REGISTRY`: Your Alibaba Cloud Container Registry URL (e.g., `registry.cn-hangzhou.aliyuncs.com`)
 - `ACR_USERNAME`: Your Alibaba Cloud ACR username
 - `ACR_PASSWORD`: Your Alibaba Cloud ACR password
-- `ACR_IMAGE_NAME`: Your image name in ACR (e.g., `your-namespace/open-web-search`)
+- `ACR_IMAGE_NAME`: Your image name in ACR (e.g., `your-namespace/qsearch`)
 
 #### CI/CD Workflow
 
@@ -756,7 +755,7 @@ The repository includes a GitHub Actions workflow (`.github/workflows/docker.yml
     - Alibaba Cloud Container Registry - only enabled when ACR secrets are configured
 
 3. **Image Tags**:
-    - `ghcr.io/your-username/open-web-search:latest`
+    - `ghcr.io/your-username/qsearch:latest`
     - `your-acr-address/your-image-name:latest` (if ACR is configured)
 
 #### Fork and Publish Steps:
@@ -769,7 +768,7 @@ The repository includes a GitHub Actions workflow (`.github/workflows/docker.yml
 4. **GitHub Actions will automatically build and push** your Docker image
 5. **Use your image**, update the Docker command:
    ```bash
-   docker run -d --name web-search -p 3000:3000 -e ENABLE_CORS=true -e CORS_ORIGIN=* ghcr.io/your-username/open-web-search:latest
+   docker run -d --name qsearch -p 3000:3000 -e ENABLE_CORS=true -e CORS_ORIGIN=* ghcr.io/your-username/qsearch:latest
    ```
 
 #### Notes:
@@ -782,6 +781,6 @@ The repository includes a GitHub Actions workflow (`.github/workflows/docker.yml
 ## Star History
 If you find this project helpful, please consider giving it a ⭐ Star!
 
-[![Star History Chart](https://star-history.dera.page/svg?repos=Aas-ee/open-webSearch&type=Date)](https://star-history.dera.page/#Aas-ee/open-webSearch&Date)
+[![Star History Chart](https://star-history.dera.page/svg?repos=open1s/qsearch&type=Date)](https://star-history.dera.page/#open1s/qsearch&Date)
 
 </div>

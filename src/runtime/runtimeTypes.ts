@@ -24,7 +24,7 @@ export type FetchWebService = {
     }): Promise<FetchWebContentResult>;
 };
 
-export type OpenWebSearchRuntimeServices = {
+export type QSearchRuntimeServices = {
     search: SearchService;
     fetchLinuxDoArticle: FetchArticleService;
     fetchCsdnArticle: FetchArticleService;
@@ -33,7 +33,7 @@ export type OpenWebSearchRuntimeServices = {
     fetchWeb: FetchWebService;
 };
 
-export type OpenWebSearchRuntime = {
+export type QSearchRuntime = {
     config: AppConfig;
-    services: OpenWebSearchRuntimeServices;
+    services: QSearchRuntimeServices;
 };

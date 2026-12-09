@@ -1,6 +1,6 @@
 import { AppConfig } from '../config.js';
 import { runCli } from '../cli/runCli.js';
-import { createOpenWebSearchRuntime } from '../runtime/createRuntime.js';
+import { createQSearchRuntime } from '../runtime/createRuntime.js';
 import { packageVersion } from '../version.js';
 import { startLocalDaemon } from '../adapters/http/localDaemon.js';
 import http from 'node:http';
@@ -42,7 +42,7 @@ function createTestConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 }
 
 function createStubRuntime() {
-    return createOpenWebSearchRuntime({
+    return createQSearchRuntime({
         config: createTestConfig(),
         dependencies: {
             searchExecutors: {
@@ -181,16 +181,16 @@ async function testLocalDaemonOperationRoutes(): Promise<void> {
                 partialFailures: Array<{ engine: string; code: string; message: string }>;
             };
         }>(daemon.baseUrl, '/search', {
-            query: 'Open WebSearch',
+            query: 'QSearch',
             limit: 3,
             engines: ['Bing', 'startpage'],
             searchMode: 'playwright'
         });
         assertEqual(searchResult.response.status, 200, 'daemon /search http status');
         assertEqual(searchResult.payload.status, 'ok', 'daemon /search payload status');
-        assertEqual(searchResult.payload.data.query, 'Open WebSearch', 'daemon /search query');
+        assertEqual(searchResult.payload.data.query, 'QSearch', 'daemon /search query');
         assertEqual(searchResult.payload.data.totalResults, 2, 'daemon /search totalResults');
-        assert(searchResult.payload.data.results.some((item) => item.description === 'Open WebSearch:2:playwright'), 'daemon /search result content');
+        assert(searchResult.payload.data.results.some((item) => item.description === 'QSearch:2:playwright'), 'daemon /search result content');
 
         const fetchWebResult = await postJson<{
             status: string;
@@ -244,7 +244,7 @@ async function testLocalDaemonOperationRoutes(): Promise<void> {
             status: string;
             data: { url: string; content: string };
         }>(daemon.baseUrl, '/fetch-github-readme', {
-            url: 'https://github.com/Aas-ee/open-webSearch'
+            url: 'https://github.com/open1s/qsearch'
         });
         assertEqual(fetchGithubResult.response.status, 200, 'daemon /fetch-github-readme http status');
         assertEqual(fetchGithubResult.payload.status, 'ok', 'daemon /fetch-github-readme payload status');

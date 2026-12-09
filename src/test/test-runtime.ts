@@ -1,5 +1,5 @@
 import { AppConfig } from '../config.js';
-import { createOpenWebSearchRuntime } from '../runtime/createRuntime.js';
+import { createQSearchRuntime } from '../runtime/createRuntime.js';
 import { shouldCreateFullRuntimeForInvocation } from '../runtime/runtimeSelection.js';
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -28,7 +28,7 @@ function createTestConfig(): AppConfig {
 
 async function testRuntimeUsesInjectedDependencies(): Promise<void> {
     const seenCalls: string[] = [];
-    const runtime = createOpenWebSearchRuntime({
+    const runtime = createQSearchRuntime({
         config: createTestConfig(),
         dependencies: {
             searchExecutors: {
@@ -84,7 +84,7 @@ async function testRuntimeUsesInjectedDependencies(): Promise<void> {
     assert(searchResult.totalResults === 1, 'runtime search service should be callable');
 
     const github = await runtime.services.fetchGithubReadme.execute({
-        url: 'https://github.com/Aas-ee/open-webSearch'
+        url: 'https://github.com/open1s/qsearch'
     });
     assert(github === '# README', 'runtime github service should be callable');
 
@@ -111,7 +111,7 @@ async function testRuntimeUsesInjectedDependencies(): Promise<void> {
 
     assert(
         seenCalls.includes('search:open web search:1') &&
-        seenCalls.includes('github:https://github.com/Aas-ee/open-webSearch') &&
+        seenCalls.includes('github:https://github.com/open1s/qsearch') &&
         seenCalls.includes('web:https://example.com:1234'),
         'runtime should delegate to injected dependencies'
     );

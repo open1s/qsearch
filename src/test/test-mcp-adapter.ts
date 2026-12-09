@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { AppConfig } from '../config.js';
-import { createOpenWebSearchRuntime } from '../runtime/createRuntime.js';
+import { createQSearchRuntime } from '../runtime/createRuntime.js';
 import { setupTools } from '../tools/setupTools.js';
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -17,7 +17,7 @@ function assertEqual<T>(actual: T, expected: T, label: string): void {
 }
 
 function createStubRuntime() {
-    return createOpenWebSearchRuntime({
+    return createQSearchRuntime({
         dependencies: {
             searchExecutors: {
                 bing: async (query, limit) => [{
@@ -100,7 +100,7 @@ async function testSearchToolReturnsCompatiblePayload(): Promise<void> {
 
     const tools = (server as unknown as { _registeredTools: Record<string, { handler: (input: unknown) => Promise<{ content: Array<{ text: string }> }> }> })._registeredTools;
     const response = await tools.search.handler({
-        query: 'Open WebSearch',
+        query: 'QSearch',
         limit: 3,
         engines: ['bing']
     });
@@ -112,10 +112,10 @@ async function testSearchToolReturnsCompatiblePayload(): Promise<void> {
         partialFailures: Array<{ engine: string; code: string; message: string }>;
     };
 
-    assertEqual(payload.query, 'Open WebSearch', 'search payload query');
+    assertEqual(payload.query, 'QSearch', 'search payload query');
     assertEqual(payload.engines[0], 'bing', 'search payload engine');
     assertEqual(payload.totalResults, 1, 'search payload totalResults');
-    assertEqual(payload.results[0].description, 'Open WebSearch:3', 'search payload result description');
+    assertEqual(payload.results[0].description, 'QSearch:3', 'search payload result description');
     assert(Array.isArray(payload.partialFailures), 'search payload should expose partialFailures');
     assertEqual(payload.partialFailures.length, 0, 'search payload partialFailures length');
 
@@ -123,7 +123,7 @@ async function testSearchToolReturnsCompatiblePayload(): Promise<void> {
 }
 
 async function testSetupToolsUsesRuntimeConfigDefaults(): Promise<void> {
-    const runtime = createOpenWebSearchRuntime({
+    const runtime = createQSearchRuntime({
         config: createTestConfig({
             defaultSearchEngine: 'startpage',
             allowedSearchEngines: ['startpage', 'bing', 'sogou']
@@ -180,7 +180,7 @@ async function testSetupToolsUsesRuntimeConfigDefaults(): Promise<void> {
     })._registeredTools;
 
     const response = await tools.search.handler({
-        query: 'Open WebSearch'
+        query: 'QSearch'
     });
     const payload = JSON.parse(response.content[0].text) as {
         engines: string[];
@@ -197,7 +197,7 @@ async function testSetupToolsUsesRuntimeConfigDefaults(): Promise<void> {
 
 function testSearchSchemaSupportsHackerNews(): void {
     const server = new McpServer({ name: 'test', version: '1.0.0' });
-    setupTools(server, createOpenWebSearchRuntime({ config: createTestConfig() }));
+    setupTools(server, createQSearchRuntime({ config: createTestConfig() }));
 
     const tools = (server as unknown as {
         _registeredTools: Record<string, {
@@ -224,7 +224,7 @@ function testSearchSchemaSupportsHackerNews(): void {
 async function testSearchToolPassesSearchModeOverride(): Promise<void> {
     const seenCalls: Array<{ searchMode?: string }> = [];
     // 只有 SEARCH_MODE=auto 且 Playwright 可用时，searchMode 参数才会注册并转发；因此这里使用 auto + 远端端点配置。
-    const runtime = createOpenWebSearchRuntime({
+    const runtime = createQSearchRuntime({
         config: createTestConfig({ searchMode: 'auto', playwrightWsEndpoint: 'ws://127.0.0.1:9999/', playwrightModulePath: 'test-assets/fake-playwright-client.cjs' }),
         dependencies: {
             searchExecutors: {
@@ -261,7 +261,7 @@ async function testSearchToolPassesSearchModeOverride(): Promise<void> {
 
     const tools = (server as unknown as { _registeredTools: Record<string, { handler: (input: unknown) => Promise<{ content: Array<{ text: string }> }> }> })._registeredTools;
     const response = await tools.search.handler({
-        query: 'Open WebSearch',
+        query: 'QSearch',
         limit: 2,
         searchMode: 'playwright',
         engines: ['bing']
@@ -270,7 +270,7 @@ async function testSearchToolPassesSearchModeOverride(): Promise<void> {
         results: Array<{ description: string }>;
     };
 
-    assertEqual(payload.results[0].description, 'Open WebSearch:2:playwright', 'MCP search should pass request-level search mode');
+    assertEqual(payload.results[0].description, 'QSearch:2:playwright', 'MCP search should pass request-level search mode');
     assertEqual(seenCalls[0].searchMode, 'playwright', 'MCP handler should forward search mode');
 
     console.log('✅ MCP search tool passes search-mode override');
@@ -278,7 +278,7 @@ async function testSearchToolPassesSearchModeOverride(): Promise<void> {
 
 async function testSearchToolAutoModeUsesRuntimeDefault(): Promise<void> {
     const seenCalls: Array<{ searchMode?: string }> = [];
-    const runtime = createOpenWebSearchRuntime({
+    const runtime = createQSearchRuntime({
         config: createTestConfig({ searchMode: 'auto', playwrightWsEndpoint: 'ws://127.0.0.1:9999/', playwrightModulePath: 'test-assets/fake-playwright-client.cjs' }),
         dependencies: {
             searchExecutors: {
@@ -315,7 +315,7 @@ async function testSearchToolAutoModeUsesRuntimeDefault(): Promise<void> {
 
     const tools = (server as unknown as { _registeredTools: Record<string, { handler: (input: unknown) => Promise<{ content: Array<{ text: string }> }> }> })._registeredTools;
     const response = await tools.search.handler({
-        query: 'Open WebSearch',
+        query: 'QSearch',
         limit: 2,
         searchMode: 'auto',
         engines: ['bing']
@@ -324,7 +324,7 @@ async function testSearchToolAutoModeUsesRuntimeDefault(): Promise<void> {
         results: Array<{ description: string }>;
     };
 
-    assertEqual(payload.results[0].description, 'Open WebSearch:2:none', 'MCP search auto should behave like omitted search mode');
+    assertEqual(payload.results[0].description, 'QSearch:2:none', 'MCP search auto should behave like omitted search mode');
     assertEqual(seenCalls[0].searchMode, undefined, 'MCP search auto should not override runtime search mode');
 
     console.log('✅ MCP search tool treats auto search-mode as runtime default');
@@ -332,7 +332,7 @@ async function testSearchToolAutoModeUsesRuntimeDefault(): Promise<void> {
 
 async function testFetchWebToolPassesReadabilityFlags(): Promise<void> {
     const seenCalls: Array<{ readability?: boolean; includeLinks?: boolean; renderMode?: string }> = [];
-    const runtime = createOpenWebSearchRuntime({
+    const runtime = createQSearchRuntime({
         config: createTestConfig(),
         dependencies: {
             searchExecutors: {
@@ -400,9 +400,9 @@ function testCustomToolNamesAndFallbacks(): void {
     const validOutput = runModuleWithEnv(
         `
             import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-            const { createOpenWebSearchRuntime } = await import('./build/runtime/createRuntime.js');
+            const { createQSearchRuntime } = await import('./build/runtime/createRuntime.js');
             const { setupTools } = await import('./build/tools/setupTools.js');
-            const runtime = createOpenWebSearchRuntime();
+            const runtime = createQSearchRuntime();
             const server = new McpServer({ name: 'test', version: '1.0.0' });
             setupTools(server, runtime);
             console.log(JSON.stringify({ names: Object.keys(server._registeredTools) }, null, 2));
@@ -419,9 +419,9 @@ function testCustomToolNamesAndFallbacks(): void {
     const invalidOutput = runModuleWithEnv(
         `
             import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-            const { createOpenWebSearchRuntime } = await import('./build/runtime/createRuntime.js');
+            const { createQSearchRuntime } = await import('./build/runtime/createRuntime.js');
             const { setupTools } = await import('./build/tools/setupTools.js');
-            const runtime = createOpenWebSearchRuntime();
+            const runtime = createQSearchRuntime();
             const server = new McpServer({ name: 'test', version: '1.0.0' });
             setupTools(server, runtime);
             console.log(JSON.stringify({ names: Object.keys(server._registeredTools) }, null, 2));
@@ -440,9 +440,9 @@ function testCustomToolNamesAndFallbacks(): void {
     const disabledOutput = runModuleWithEnv(
         `
             import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-            const { createOpenWebSearchRuntime } = await import('./build/runtime/createRuntime.js');
+            const { createQSearchRuntime } = await import('./build/runtime/createRuntime.js');
             const { setupTools } = await import('./build/tools/setupTools.js');
-            const runtime = createOpenWebSearchRuntime();
+            const runtime = createQSearchRuntime();
             const server = new McpServer({ name: 'test', version: '1.0.0' });
             setupTools(server, runtime);
             console.log(JSON.stringify({ names: Object.keys(server._registeredTools) }, null, 2));
@@ -531,9 +531,9 @@ function testConfigDrivenEngineSelectionAndMode(): void {
     const descriptionOutput = runModuleWithEnv(
         `
             import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-            const { createOpenWebSearchRuntime } = await import('./build/runtime/createRuntime.js');
+            const { createQSearchRuntime } = await import('./build/runtime/createRuntime.js');
             const { setupTools } = await import('./build/tools/setupTools.js');
-            const runtime = createOpenWebSearchRuntime();
+            const runtime = createQSearchRuntime();
             const server = new McpServer({ name: 'test', version: '1.0.0' });
             setupTools(server, runtime);
             console.log(JSON.stringify({
@@ -576,9 +576,9 @@ function testConfigDrivenEngineSelectionAndMode(): void {
     const guidedDescriptionOutput = runModuleWithEnv(
         `
             import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-            const { createOpenWebSearchRuntime } = await import('./build/runtime/createRuntime.js');
+            const { createQSearchRuntime } = await import('./build/runtime/createRuntime.js');
             const { setupTools } = await import('./build/tools/setupTools.js');
-            const runtime = createOpenWebSearchRuntime();
+            const runtime = createQSearchRuntime();
             const server = new McpServer({ name: 'test', version: '1.0.0' });
             setupTools(server, runtime);
             console.log(JSON.stringify({
@@ -606,10 +606,10 @@ function testConfigDrivenEngineSelectionAndMode(): void {
     const brokenClientDescriptionOutput = runModuleWithEnv(
         `
             import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-            const { createOpenWebSearchRuntime } = await import('./build/runtime/createRuntime.js');
+            const { createQSearchRuntime } = await import('./build/runtime/createRuntime.js');
             const { setupTools } = await import('./build/tools/setupTools.js');
             const { checkPlaywrightModeConfiguration } = await import('./build/config.js');
-            const runtime = createOpenWebSearchRuntime();
+            const runtime = createQSearchRuntime();
             const server = new McpServer({ name: 'test', version: '1.0.0' });
             setupTools(server, runtime);
             console.log(JSON.stringify({
@@ -641,9 +641,9 @@ function testConfigDrivenEngineSelectionAndMode(): void {
     const forcedPlaywrightDescriptionOutput = runModuleWithEnv(
         `
             import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-            const { createOpenWebSearchRuntime } = await import('./build/runtime/createRuntime.js');
+            const { createQSearchRuntime } = await import('./build/runtime/createRuntime.js');
             const { setupTools } = await import('./build/tools/setupTools.js');
-            const runtime = createOpenWebSearchRuntime();
+            const runtime = createQSearchRuntime();
             const server = new McpServer({ name: 'test', version: '1.0.0' });
             setupTools(server, runtime);
             console.log(JSON.stringify({
@@ -676,9 +676,9 @@ function testConfigDrivenEngineSelectionAndMode(): void {
     const searchModeParamOutput = runModuleWithEnv(
         `
             import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-            const { createOpenWebSearchRuntime } = await import('./build/runtime/createRuntime.js');
+            const { createQSearchRuntime } = await import('./build/runtime/createRuntime.js');
             const { setupTools } = await import('./build/tools/setupTools.js');
-            const runtime = createOpenWebSearchRuntime();
+            const runtime = createQSearchRuntime();
             const server = new McpServer({ name: 'test', version: '1.0.0' });
             setupTools(server, runtime);
             const shape = server._registeredTools.search.inputSchema?._def?.shape
@@ -701,9 +701,9 @@ function testConfigDrivenEngineSelectionAndMode(): void {
     const hiddenParamOutput = runModuleWithEnv(
         `
             import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-            const { createOpenWebSearchRuntime } = await import('./build/runtime/createRuntime.js');
+            const { createQSearchRuntime } = await import('./build/runtime/createRuntime.js');
             const { setupTools } = await import('./build/tools/setupTools.js');
-            const runtime = createOpenWebSearchRuntime();
+            const runtime = createQSearchRuntime();
             const server = new McpServer({ name: 'test', version: '1.0.0' });
             setupTools(server, runtime);
             const shape = server._registeredTools.search.inputSchema?._def?.shape

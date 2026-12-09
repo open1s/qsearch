@@ -10,7 +10,7 @@ import { randomUUID } from "node:crypto";
 import cors from 'cors';
 import type { CorsOptions } from 'cors';
 import { runCli } from './cli/runCli.js';
-import type { OpenWebSearchRuntime } from './runtime/runtimeTypes.js';
+import type { QSearchRuntime } from './runtime/runtimeTypes.js';
 import { shouldCreateFullRuntimeForInvocation } from './runtime/runtimeSelection.js';
 import { shutdownLocalPlaywrightBrowserSessions } from './utils/playwrightClient.js';
 
@@ -26,9 +26,9 @@ type SseSession = {
   closed: boolean;
 };
 
-function createServer(runtime: OpenWebSearchRuntime): McpServer {
+function createServer(runtime: QSearchRuntime): McpServer {
   const server = new McpServer({
-    name: 'web-search',
+    name: 'qsearch',
     version: '1.2.0'
   });
 
@@ -52,15 +52,15 @@ function shouldSuppressStartupLogs(argv: string[]): boolean {
 async function main() {
   const argv = process.argv.slice(2);
   if (shouldSuppressStartupLogs(argv)) {
-    process.env.OPEN_WEBSEARCH_QUIET_STARTUP = 'true';
+    process.env.QSEARCH_QUIET_STARTUP = 'true';
   }
   const { config } = await import('./config.js');
   const runtime = shouldCreateFullRuntimeForInvocation(argv)
-    ? (await import('./runtime/createRuntime.js')).createOpenWebSearchRuntime()
+    ? (await import('./runtime/createRuntime.js')).createQSearchRuntime()
     : ({
         config,
-        services: {} as OpenWebSearchRuntime['services']
-      } satisfies OpenWebSearchRuntime);
+        services: {} as QSearchRuntime['services']
+      } satisfies QSearchRuntime);
   const cliExitCode = await runCli(argv, runtime, {
     stdout: (text) => console.log(text),
     stderr: (text) => console.error(text)

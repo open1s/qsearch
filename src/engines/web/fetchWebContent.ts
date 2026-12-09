@@ -95,7 +95,7 @@ function isMarkdownPath(url: URL): boolean {
 }
 
 function shouldDebugReadabilityFallback(): boolean {
-    return process.env.OPEN_WEBSEARCH_DEBUG === '1';
+    return process.env.QSEARCH_DEBUG === '1';
 }
 
 function logReadabilityFallback(message: string, error?: unknown): void {

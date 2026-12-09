@@ -1,5 +1,5 @@
 import { AppConfig } from '../config.js';
-import { createOpenWebSearchRuntime } from '../runtime/createRuntime.js';
+import { createQSearchRuntime } from '../runtime/createRuntime.js';
 import { startLocalDaemon } from '../adapters/http/localDaemon.js';
 import type { LocalDaemonHandle } from '../adapters/http/localDaemon.js';
 import {
@@ -45,7 +45,7 @@ function createTestConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 }
 
 function createStubRuntime(configOverrides: Partial<AppConfig> = {}) {
-    return createOpenWebSearchRuntime({
+    return createQSearchRuntime({
         config: createTestConfig(configOverrides),
         dependencies: {
             searchExecutors: {
@@ -108,23 +108,23 @@ function testParseSearchArgs(): void {
         allowedSearchEngines: ['bing', 'startpage']
     });
     const parsed = parseSearchArgs(
-        ['Open', 'WebSearch', '--limit', '3', '--engine', 'Bing', '--engines', 'startpage'],
+        ['QSearch', 'CLI', '--limit', '3', '--engine', 'Bing', '--engines', 'startpage'],
         runtime
     );
 
-    assertEqual(parsed.query, 'Open WebSearch', 'parsed query');
+    assertEqual(parsed.query, 'QSearch CLI', 'parsed query');
     assertEqual(parsed.limit, 3, 'parsed limit');
     assertEqual(parsed.engines.join(','), 'bing,startpage', 'parsed engines');
     assertEqual(parsed.json, false, 'parsed json flag');
 
     const parsedWithSearchMode = parseSearchArgs(
-        ['Open', 'WebSearch', '--search-mode', 'playwright', '--json'],
+        ['QSearch', 'CLI', '--search-mode', 'playwright', '--json'],
         createStubRuntime()
     );
     assertEqual(parsedWithSearchMode.searchMode, 'playwright', 'parsed search mode');
 
     const parsedSogouAlias = parseSearchArgs(
-        ['Open', 'WebSearch', '--engine', 'sou-gou'],
+        ['QSearch', 'CLI', '--engine', 'sou-gou'],
         createStubRuntime({
             defaultSearchEngine: 'sogou',
             allowedSearchEngines: ['sogou']
@@ -133,7 +133,7 @@ function testParseSearchArgs(): void {
     assertEqual(parsedSogouAlias.engines.join(','), 'sogou', 'parsed Sogou alias');
 
     const parsedHackerNewsAlias = parseSearchArgs(
-        ['Open', 'WebSearch', '--engine', 'Hacker News'],
+        ['QSearch', 'CLI', '--engine', 'Hacker News'],
         createStubRuntime({
             defaultSearchEngine: 'hackernews',
             allowedSearchEngines: ['hackernews']
@@ -171,10 +171,10 @@ function testParseFetchArgs(): void {
     assert(invalidRenderModeRejected, 'invalid fetch-web render mode should be rejected');
 
     const parsedGithub = parseFetchGithubArgs([
-        'https://github.com/Aas-ee/open-webSearch',
+        'https://github.com/open1s/qsearch',
         '--json'
     ]);
-    assertEqual(parsedGithub.url, 'https://github.com/Aas-ee/open-webSearch', 'parsed fetch-github-readme url');
+    assertEqual(parsedGithub.url, 'https://github.com/open1s/qsearch', 'parsed fetch-github-readme url');
     assertEqual(parsedGithub.json, true, 'parsed fetch-github-readme json flag');
 
     console.log('✅ CLI parse fetch args');
@@ -185,7 +185,7 @@ async function testRunCliJsonSuccess(): Promise<void> {
     const stdout: string[] = [];
     const stderr: string[] = [];
     const exitCode = await runCli(
-        ['search', 'Open WebSearch', '--limit', '2', '--engine', 'bing', '--json'],
+        ['search', 'QSearch', '--limit', '2', '--engine', 'bing', '--json'],
         runtime,
         {
             stdout: (text) => stdout.push(text),
@@ -204,16 +204,16 @@ async function testRunCliJsonSuccess(): Promise<void> {
         };
     };
     assertEqual(payload.status, 'ok', 'CLI json status');
-    assertEqual(payload.data.query, 'Open WebSearch', 'CLI json query');
+    assertEqual(payload.data.query, 'QSearch', 'CLI json query');
     assertEqual(payload.data.totalResults, 1, 'CLI json totalResults');
-    assertEqual(payload.data.results[0].description, 'Open WebSearch:2', 'CLI json description');
+    assertEqual(payload.data.results[0].description, 'QSearch:2', 'CLI json description');
 
     console.log('✅ CLI runCli json success');
 }
 
 async function testRunCliSearchModeOverride(): Promise<void> {
     const seenCalls: Array<{ searchMode?: string }> = [];
-    const runtime = createOpenWebSearchRuntime({
+    const runtime = createQSearchRuntime({
         config: createTestConfig(),
         dependencies: {
             searchExecutors: {
@@ -246,7 +246,7 @@ async function testRunCliSearchModeOverride(): Promise<void> {
     const stdout: string[] = [];
     const stderr: string[] = [];
     const exitCode = await runCli(
-        ['search', 'Open WebSearch', '--engine', 'bing', '--search-mode', 'playwright', '--json'],
+        ['search', 'QSearch', '--engine', 'bing', '--search-mode', 'playwright', '--json'],
         runtime,
         {
             stdout: (text) => stdout.push(text),
@@ -263,7 +263,7 @@ async function testRunCliSearchModeOverride(): Promise<void> {
         };
     };
     assertEqual(payload.status, 'ok', 'CLI search-mode override status');
-    assertEqual(payload.data.results[0].description, 'Open WebSearch:10:playwright', 'CLI search-mode override description');
+    assertEqual(payload.data.results[0].description, 'QSearch:10:playwright', 'CLI search-mode override description');
     assertEqual(seenCalls[0].searchMode, 'playwright', 'CLI should pass search mode to runtime');
 
     console.log('✅ CLI runCli search-mode override');
@@ -274,7 +274,7 @@ async function testRunCliHumanReadable(): Promise<void> {
     const stdout: string[] = [];
     const stderr: string[] = [];
     const exitCode = await runCli(
-        ['search', 'Open WebSearch', '--engine', 'bing'],
+        ['search', 'QSearch', '--engine', 'bing'],
         runtime,
         {
             stdout: (text) => stdout.push(text),
@@ -284,7 +284,7 @@ async function testRunCliHumanReadable(): Promise<void> {
 
     assertEqual(exitCode, 0, 'CLI human-readable exit code');
     assertEqual(stderr.length, 0, 'CLI human-readable stderr');
-    assert(stdout[0].includes('Search completed for "Open WebSearch"'), 'CLI human-readable should include summary');
+    assert(stdout[0].includes('Search completed for "QSearch"'), 'CLI human-readable should include summary');
     assert(stdout[0].includes('https://example.com'), 'CLI human-readable should include result URL');
 
     console.log('✅ CLI runCli human-readable success');
@@ -312,7 +312,7 @@ async function testRunCliInvalidArguments(): Promise<void> {
     assertEqual(payload.status, 'error', 'CLI invalid arguments status');
     assertEqual(payload.error.code, 'invalid_arguments', 'CLI invalid arguments code');
     assert(payload.error.message.includes('Search query is required'), 'CLI invalid arguments message');
-    assert(payload.hint.includes('open-websearch search'), 'CLI invalid arguments hint');
+    assert(payload.hint.includes('qsearch search'), 'CLI invalid arguments hint');
 
     console.log('✅ CLI runCli invalid arguments');
 }
@@ -322,7 +322,7 @@ async function testRunCliUnknownArgument(): Promise<void> {
     const stdout: string[] = [];
     const stderr: string[] = [];
     const exitCode = await runCli(
-        ['search', 'Open WebSearch', '--bad-flag', '--json'],
+        ['search', 'QSearch', '--bad-flag', '--json'],
         runtime,
         {
             stdout: (text) => stdout.push(text),
@@ -347,7 +347,7 @@ async function testRunCliWrongDaemonFlagForAction(): Promise<void> {
     const stdout: string[] = [];
     const stderr: string[] = [];
     const exitCode = await runCli(
-        ['search', 'Open WebSearch', '--base-url', 'http://127.0.0.1:3210', '--json'],
+        ['search', 'QSearch', '--base-url', 'http://127.0.0.1:3210', '--json'],
         runtime,
         {
             stdout: (text) => stdout.push(text),
@@ -389,7 +389,7 @@ async function testRunCliWrongStatusFlag(): Promise<void> {
     };
     assertEqual(payload.status, 'error', 'CLI wrong status flag status');
     assertEqual(payload.error.code, 'invalid_arguments', 'CLI wrong status flag code');
-    assert(payload.error.message.includes('Use --base-url with `open-websearch status`'), 'CLI wrong status flag message');
+    assert(payload.error.message.includes('Use --base-url with `qsearch status`'), 'CLI wrong status flag message');
 
     console.log('✅ CLI wrong status flag');
 }
@@ -453,7 +453,7 @@ async function testRunCliFetchGithubReadmeJsonSuccess(): Promise<void> {
     const stdout: string[] = [];
     const stderr: string[] = [];
     const exitCode = await runCli(
-        ['fetch-github-readme', 'https://github.com/Aas-ee/open-webSearch', '--json'],
+        ['fetch-github-readme', 'https://github.com/open1s/qsearch', '--json'],
         runtime,
         {
             stdout: (text) => stdout.push(text),
@@ -468,7 +468,7 @@ async function testRunCliFetchGithubReadmeJsonSuccess(): Promise<void> {
         data: { url: string; content: string };
     };
     assertEqual(payload.status, 'ok', 'CLI fetch-github-readme json status');
-    assertEqual(payload.data.url, 'https://github.com/Aas-ee/open-webSearch', 'CLI fetch-github-readme json url');
+    assertEqual(payload.data.url, 'https://github.com/open1s/qsearch', 'CLI fetch-github-readme json url');
     assertEqual(payload.data.content, '# README', 'CLI fetch-github-readme json content');
 
     console.log('✅ CLI runCli fetch-github-readme json success');
@@ -501,7 +501,7 @@ async function testRunCliFetchWebValidationFailure(): Promise<void> {
 }
 
 async function testRunCliFetchWebBrowserUnavailable(): Promise<void> {
-    const runtime = createOpenWebSearchRuntime({
+    const runtime = createQSearchRuntime({
         config: createTestConfig(),
         dependencies: {
             searchExecutors: {
@@ -686,7 +686,7 @@ async function testRunCliFetchLinuxDoValidationFailure(): Promise<void> {
 
 async function testRunCliPrefersDaemonWhenAvailable(): Promise<void> {
     let localFetchCalls = 0;
-    const localRuntime = createOpenWebSearchRuntime({
+    const localRuntime = createQSearchRuntime({
         config: createTestConfig(),
         dependencies: {
             fetchWebContent: async (url, maxChars) => {
@@ -703,7 +703,7 @@ async function testRunCliPrefersDaemonWhenAvailable(): Promise<void> {
             }
         }
     });
-    const daemonRuntime = createOpenWebSearchRuntime({
+    const daemonRuntime = createQSearchRuntime({
         config: createTestConfig(),
         dependencies: {
             searchExecutors: {
@@ -733,11 +733,11 @@ async function testRunCliPrefersDaemonWhenAvailable(): Promise<void> {
 
     const daemon = await startLocalDaemon(daemonRuntime, { port: 0, version: 'daemon-test' });
     try {
-        await withEnv('OPEN_WEBSEARCH_DAEMON_URL', daemon.baseUrl, async () => {
+        await withEnv('QSEARCH_DAEMON_URL', daemon.baseUrl, async () => {
             const stdout: string[] = [];
             const stderr: string[] = [];
             const exitCode = await runCli(
-                ['search', 'Open WebSearch', '--json'],
+                ['search', 'QSearch', '--json'],
                 localRuntime,
                 {
                     stdout: (text) => stdout.push(text),
@@ -777,7 +777,7 @@ async function testRunCliExplicitDaemonUnavailable(): Promise<void> {
     const stdout: string[] = [];
     const stderr: string[] = [];
     const exitCode = await runCli(
-        ['search', 'Open WebSearch', '--daemon-url', 'http://127.0.0.1:65530', '--json'],
+        ['search', 'QSearch', '--daemon-url', 'http://127.0.0.1:65530', '--json'],
         runtime,
         {
             stdout: (text) => stdout.push(text),
@@ -802,7 +802,7 @@ async function testRunCliExplicitDaemonUnavailable(): Promise<void> {
 
 async function testRunCliExplicitDaemonTimeout(): Promise<void> {
     const localRuntime = createStubRuntime();
-    const delayedRuntime = createOpenWebSearchRuntime({
+    const delayedRuntime = createQSearchRuntime({
         config: createTestConfig(),
         dependencies: {
             searchExecutors: {
@@ -835,11 +835,11 @@ async function testRunCliExplicitDaemonTimeout(): Promise<void> {
     const daemon = await startLocalDaemon(delayedRuntime, { port: 0, version: 'timeout-test' });
 
     try {
-        await withEnv('OPEN_WEBSEARCH_DAEMON_ACTION_TIMEOUT_MS', '100', async () => {
+        await withEnv('QSEARCH_DAEMON_ACTION_TIMEOUT_MS', '100', async () => {
             const stdout: string[] = [];
             const stderr: string[] = [];
             const exitCode = await runCli(
-                ['search', 'Open WebSearch', '--daemon-url', daemon.baseUrl, '--json'],
+                ['search', 'QSearch', '--daemon-url', daemon.baseUrl, '--json'],
                 localRuntime,
                 {
                     stdout: (text) => stdout.push(text),
@@ -857,7 +857,7 @@ async function testRunCliExplicitDaemonTimeout(): Promise<void> {
             assertEqual(payload.status, 'error', 'CLI explicit daemon timeout status');
             assertEqual(payload.error.code, 'daemon_timeout', 'CLI explicit daemon timeout code');
             assert(payload.error.message.includes('timed out'), 'CLI explicit daemon timeout message');
-            assert(payload.hint.includes('OPEN_WEBSEARCH_DAEMON_ACTION_TIMEOUT_MS'), 'CLI explicit daemon timeout hint');
+            assert(payload.hint.includes('QSEARCH_DAEMON_ACTION_TIMEOUT_MS'), 'CLI explicit daemon timeout hint');
         });
 
         console.log('✅ CLI explicit daemon timeout');
@@ -868,7 +868,7 @@ async function testRunCliExplicitDaemonTimeout(): Promise<void> {
 
 async function testRunCliImplicitDaemonTimeoutDoesNotRunTwice(): Promise<void> {
     let localFetchCalls = 0;
-    const localRuntime = createOpenWebSearchRuntime({
+    const localRuntime = createQSearchRuntime({
         config: createTestConfig(),
         dependencies: {
             fetchWebContent: async (url, maxChars) => {
@@ -885,7 +885,7 @@ async function testRunCliImplicitDaemonTimeoutDoesNotRunTwice(): Promise<void> {
             }
         }
     });
-    const delayedRuntime = createOpenWebSearchRuntime({
+    const delayedRuntime = createQSearchRuntime({
         config: createTestConfig(),
         dependencies: {
             fetchWebContent: async (url, maxChars) => {
@@ -906,9 +906,9 @@ async function testRunCliImplicitDaemonTimeoutDoesNotRunTwice(): Promise<void> {
     const daemonPort = new URL(daemon.baseUrl).port;
 
     try {
-        await withEnv('OPEN_WEBSEARCH_DAEMON_URL', undefined, async () => {
-            await withEnv('OPEN_WEBSEARCH_DAEMON_PORT', daemonPort, async () => {
-                await withEnv('OPEN_WEBSEARCH_DAEMON_ACTION_TIMEOUT_MS', '50', async () => {
+        await withEnv('QSEARCH_DAEMON_URL', undefined, async () => {
+            await withEnv('QSEARCH_DAEMON_PORT', daemonPort, async () => {
+                await withEnv('QSEARCH_DAEMON_ACTION_TIMEOUT_MS', '50', async () => {
                     const stdout: string[] = [];
                     const exitCode = await runCli(
                         ['fetch-web', 'https://example.com', '--render-mode', 'browser', '--json'],
@@ -933,7 +933,7 @@ async function testRunCliImplicitDaemonTimeoutDoesNotRunTwice(): Promise<void> {
 
 async function testRunCliSpawnStartsDaemon(): Promise<void> {
     const runtime = createStubRuntime();
-    const daemonRuntime = createOpenWebSearchRuntime({
+    const daemonRuntime = createQSearchRuntime({
         config: createTestConfig(),
         dependencies: {
             searchExecutors: {
@@ -967,7 +967,7 @@ async function testRunCliSpawnStartsDaemon(): Promise<void> {
         const stdout: string[] = [];
         const stderr: string[] = [];
         const exitCode = await runCli(
-            ['search', 'Open WebSearch', '--daemon-url', 'http://127.0.0.1:3217', '--spawn', '--json'],
+            ['search', 'QSearch', '--daemon-url', 'http://127.0.0.1:3217', '--spawn', '--json'],
             runtime,
             {
                 stdout: (text) => stdout.push(text),
@@ -1068,8 +1068,8 @@ async function testRunCliHelp(): Promise<void> {
 
     assertEqual(exitCode, 0, 'CLI help exit code');
     assertEqual(stderr.length, 0, 'CLI help stderr');
-    assert(stdout[0].includes('open-websearch CLI'), 'CLI help header');
-    assert(stdout[0].includes('open-websearch serve'), 'CLI help serve usage');
+    assert(stdout[0].includes('qsearch CLI'), 'CLI help header');
+    assert(stdout[0].includes('qsearch serve'), 'CLI help serve usage');
     assert(stdout[0].includes('fetchWebContent -> fetch-web'), 'CLI help should distinguish MCP tool names');
     assert(stdout[0].includes('--daemon-url URL'), 'CLI help should mention daemon-url');
     assert(stdout[0].includes('--spawn'), 'CLI help should mention spawn');
@@ -1106,8 +1106,8 @@ async function testRunCliNoArgsFallsThrough(): Promise<void> {
 async function main(): Promise<void> {
     testParseSearchArgs();
     testParseFetchArgs();
-    await withEnv('OPEN_WEBSEARCH_DAEMON_PORT', '65530', async () => {
-        await withEnv('OPEN_WEBSEARCH_DAEMON_URL', undefined, async () => {
+    await withEnv('QSEARCH_DAEMON_PORT', '65530', async () => {
+        await withEnv('QSEARCH_DAEMON_URL', undefined, async () => {
             await testRunCliJsonSuccess();
             await testRunCliSearchModeOverride();
             await testRunCliHumanReadable();

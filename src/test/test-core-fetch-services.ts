@@ -79,15 +79,15 @@ async function testGithubReadmeService(): Promise<void> {
     });
 
     const result = await service.execute({
-        url: 'https://github.com/Aas-ee/open-webSearch'
+        url: 'https://github.com/open1s/qsearch'
     });
 
-    assertEqual(seenUrl, 'https://github.com/Aas-ee/open-webSearch', 'github readme forwards url');
+    assertEqual(seenUrl, 'https://github.com/open1s/qsearch', 'github readme forwards url');
     assertEqual(result, '# README', 'github readme returns delegate result');
 
     let invalidRejected = false;
     try {
-        await service.execute({ url: 'https://gitlab.com/Aas-ee/open-webSearch' });
+        await service.execute({ url: 'https://gitlab.com/open1s/qsearch' });
     } catch {
         invalidRejected = true;
     }

@@ -1,28 +1,27 @@
 <div align="center">
 
-# Open-WebSearch
+# QSearch
 
-[![ModelScope](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/Aas-ee/3af09e0f4c7821fb2e9acb96483a5ff0/raw/badge.json&color=%23de5a16)](https://www.modelscope.cn/mcp/servers/Aasee1/open-webSearch)
-[![smithery badge](https://smithery.ai/badge/@Aas-ee/open-websearch)](https://smithery.ai/server/@Aas-ee/open-websearch)
-![Version](https://img.shields.io/github/v/release/Aas-ee/open-websearch)
-![License](https://img.shields.io/github/license/Aas-ee/open-websearch)
-![Issues](https://img.shields.io/github/issues/Aas-ee/open-websearch)
+[![smithery badge](https://smithery.ai/badge/@open1s/qsearch)](https://smithery.ai/server/@open1s/qsearch)
+![Version](https://img.shields.io/github/v/release/open1s/qsearch)
+![License](https://img.shields.io/github/license/open1s/qsearch)
+![Issues](https://img.shields.io/github/issues/open1s/qsearch)
 
 **🇨🇳 中文 | [🇺🇸 English](./README.md)**
 
 </div>
 
-`open-websearch` 现已同时提供 MCP server、CLI 和本地 daemon，也可以配合 skill 引导的 agent 工作流一起使用，用于联网搜索与内容抓取，无需 API 密钥。
+`qsearch` 现已同时提供 MCP server、CLI 和本地 daemon，也可以配合 skill 引导的 agent 工作流一起使用，用于联网搜索与内容抓取，无需 API 密钥。
 
 ## 赞助商
 
 <div align="center">
-  <a href="https://www.swiftproxy.net/?ref=openwebSearch" rel="sponsored">
+  <a href="https://www.swiftproxy.net/?ref=qsearch" rel="sponsored">
     <img src="./docs/assets/sponsors/fa4f0f8f08b622d8487fdb485077d2dd.png" alt="Swiftproxy" width="600">
   </a>
 </div>
 
-> [**Swiftproxy**](https://www.swiftproxy.net/?ref=openwebSearch) 提供高质量静态住宅代理，支持稳定 IP、多账号管理、防关联运营和数据采集，帮助用户打造更安全可靠的自动化环境。静态代理流量有效期 30 天内不限使用，使用优惠码 **`PROXY90`** 可享 **9 折优惠**。
+> [**Swiftproxy**](https://www.swiftproxy.net/?ref=qsearch) 提供高质量静态住宅代理，支持稳定 IP、多账号管理、防关联运营和数据采集，帮助用户打造更安全可靠的自动化环境。静态代理流量有效期 30 天内不限使用，使用优惠码 **`PROXY90`** 可享 **9 折优惠**。
 
 
 <details>
@@ -34,13 +33,13 @@
 
 ### prompt: 
 
-> 使用websearch工具查询 《Open-WebSearch MCP》，用csdn引擎，查20条记录，告诉我工具返回的engine，以及相关信息，再通过url查询作者是Aasee的文章内容（如果有多篇顺序查询，不要同时查询）。规范输出
+> 使用websearch工具查询 《QSearch MCP》，用csdn引擎，查20条记录，告诉我工具返回的engine，以及相关信息，再通过url查询作者是Aasee的文章内容（如果有多篇顺序查询，不要同时查询）。规范输出
 
 ---
 
 ### assistant: 
 
-我将使用MCP_search工具查询《Open-WebSearch MCP》并使用CSDN引擎获取20条记录。
+我将使用MCP_search工具查询《QSearch MCP》并使用CSDN引擎获取20条记录。
 
 
 
@@ -52,13 +51,13 @@
 ### 作者Aasee的文章列表
 搜索结果显示有2篇作者是"Aasee."的文章：
 
-1. **文章标题**: "开源 AI 联网搜索工具：Open-WebSearch MCP 全新升级，支持多引擎 + 流式响应！"
-   **URL**: https://blog.csdn.net/weixin_45801664/article/details/149000138?ops_request_misc=%257B%2522request%255Fid%2522%253A%252203ceec270907178223ab139631d9a81f%2522%252C%2522scm%2522%253A%252220140713.130102334.pc%255Fall.%2522%257D&request_id=03ceec270907178223ab139631d9a81f&biz_id=0&utm_medium=distribute.pc_search_result.none-task-blog-2~all~first_rank_ecpm_v1~rank_v31_ecpm-1-149000138-null-null.142^v102^pc_search_result_base6&utm_term=Open-WebSearch%20MCP
+1. **文章标题**: "开源 AI 联网搜索工具：QSearch MCP 全新升级，支持多引擎 + 流式响应！"
+   **URL**: https://blog.csdn.net/weixin_45801664/article/details/149000138?ops_request_misc=%257B%2522request%255Fid%2522%253A%252203ceec270907178223ab139631d9a81f%2522%252C%2522scm%2522%253A%252220140713.130102334.pc%255Fall.%2522%257D&request_id=03ceec270907178223ab139631d9a81f&biz_id=0&utm_medium=distribute.pc_search_result.none-task-blog-2~all~first_rank_ecpm_v1~rank_v31_ecpm-1-149000138-null-null.142^v102^pc_search_result_base6&utm_term=QSearch%20MCP
    **简介**: 该项目为AI插件开发提供免费、可控的联网搜索能力，支持Bing、百度、CSDN多引擎组合搜索...
 
 2. **文章标题**: "Web Seach 搜索 MCP 启动！"
-   **URL**: https://blog.csdn.net/weixin_45801664/article/details/148813614?ops_request_misc=%257B%2522request%255Fid%2522%253A%252203ceec270907178223ab139631d9a81f%2522%252C%2522scm%2522%253A%252220140713.130102334.pc%255Fall.%2522%257D&request_id=03ceec270907178223ab139631d9a81f&biz_id=0&utm_medium=distribute.pc_search_result.none-task-blog-2~all~first_rank_ecpm_v1~rank_v31_ecpm-4-148813614-null-null.142^v102^pc_search_result_base6&utm_term=Open-WebSearch%20MCP
-   **简介**: 开源Web搜索MCP服务器Open-WebSearch上线，解决AI模型无法获取最新网络信息的问题...
+   **URL**: https://blog.csdn.net/weixin_45801664/article/details/148813614?ops_request_misc=%257B%2522request%255Fid%2522%253A%252203ceec270907178223ab139631d9a81f%2522%252C%2522scm%2522%253A%252220140713.130102334.pc%255Fall.%2522%257D&request_id=03ceec270907178223ab139631d9a81f&biz_id=0&utm_medium=distribute.pc_search_result.none-task-blog-2~all~first_rank_ecpm_v1~rank_v31_ecpm-4-148813614-null-null.142^v102^pc_search_result_base6&utm_term=QSearch%20MCP
+   **简介**: 开源Web搜索MCP服务器QSearch上线，解决AI模型无法获取最新网络信息的问题...
 
 ### 开始查询第一篇文章内容
 我将先查询第一篇文章的全文内容：
@@ -72,9 +71,9 @@
 
 ## 作者Aasee的相关文章内容
 
-### 文章1: "开源 AI 联网搜索工具：Open-WebSearch MCP 全新升级，支持多引擎 + 流式响应！"
+### 文章1: "开源 AI 联网搜索工具：QSearch MCP 全新升级，支持多引擎 + 流式响应！"
 ```
-🚀 开源 AI 联网搜索工具：Open-WebSearch MCP 全新升级，支持多引擎 + 流式响应！
+🚀 开源 AI 联网搜索工具：QSearch MCP 全新升级，支持多引擎 + 流式响应！
 
 💡「让你的 AI 插件真正能联网」—— 不需要 API Key，搜索结果可控、开箱即用！
 
@@ -86,8 +85,8 @@
 ✅ Docker 一键部署
 
 安装方法：
-- Git克隆项目: git clone https://github.com/Aas-ee/open-webSearch
-- 或使用Docker: docker run -d --name web-search -p 3000:3000 -e ENABLE_CORS=true -e CORS_ORIGIN=* ghcr.io/aas-ee/open-web-search:latest
+- Git克隆项目: git clone https://github.com/open1s/qsearch
+- 或使用Docker: docker run -d --name qsearch -p 3000:3000 -e ENABLE_CORS=true -e CORS_ORIGIN=* ghcr.io/open1s/qsearch:latest
 
 MCP工具支持：
 🔍 search：多引擎搜索工具
@@ -95,13 +94,13 @@ MCP工具支持：
 🧪 fetchLinuxDoArticle：抓取 Linux.do 文章(开发中)
 
 项目地址：
-🧩 GitHub: https://github.com/Aas-ee/open-webSearch
-📦 Docker: ghcr.io/aas-ee/open-web-search:latest
+🧩 GitHub: https://github.com/open1s/qsearch
+📦 Docker: ghcr.io/open1s/qsearch:latest
 ```
 
 ### 文章2: "Web Seach 搜索 MCP 启动！"
 ```
-开源Web搜索MCP服务器Open-WebSearch上线，解决AI模型无法获取最新网络信息的问题。
+开源Web搜索MCP服务器QSearch上线，解决AI模型无法获取最新网络信息的问题。
 该项目免费提供百度搜索结果API，支持结构化JSON返回格式，兼容Claude等AI工具的MCP协议。
 用户仅需简单安装即可使用，无需API密钥...
 ```
@@ -145,50 +144,50 @@ MCP工具支持：
 - `CLI`
   - 适合一次性本地命令、shell 脚本和终端直用。
 - `本地 daemon`
-  - 适合需要复用的常驻本地 HTTP 服务，提供 `status`、`GET /health`、`POST /search` 和 `POST /fetch-*`。显式启动命令是 `open-websearch serve`，状态检查命令是 `open-websearch status`。
+  - 适合需要复用的常驻本地 HTTP 服务，提供 `status`、`GET /health`、`POST /search` 和 `POST /fetch-*`。显式启动命令是 `qsearch serve`，状态检查命令是 `qsearch status`。
 - `skill`
   - 适合作为 agent 的引导层，帮助 agent 发现、启用并使用最小可行路径；skill 不替代 MCP、CLI 或本地 daemon，通常推荐与 CLI 和/或本地 daemon 搭配使用。
 
 ## 配合 skill 使用
 
-先给 agent 安装 `open-websearch` skill：
+先给 agent 安装 `qsearch` skill：
 
 ```bash
-npx skills add https://github.com/Aas-ee/open-webSearch --skill open-websearch
+npx skills add https://github.com/open1s/qsearch --skill qsearch
 ```
 
-首次使用时，skill 通常会先检测当前环境里是否已经有可用的 `open-websearch` path；如果没有，则先引导安装、启用和验证，确认 capability active 之后，再通过最小可行路径执行搜索或抓取。
+首次使用时，skill 通常会先检测当前环境里是否已经有可用的 `qsearch` path；如果没有，则先引导安装、启用和验证，确认 capability active 之后，再通过最小可行路径执行搜索或抓取。
 
 如果当前环境里 agent 不能自动完成 setup 或 activation，你也可以明确让它先启动本地 daemon：
 
 ```bash
-open-websearch serve
-open-websearch status
+qsearch serve
+qsearch status
 ```
 
 请把安装代理和运行时代理分开理解：
 
 - 安装阶段代理 / 镜像
-  - 用于 skill 或 agent 安装 `open-websearch`、`playwright` 等 npm 包时。
+  - 用于 skill 或 agent 安装 `qsearch`、`playwright` 等 npm 包时。
   - 在受限网络里，npm 自己的代理参数或 npm config 往往比通用 shell 代理变量更稳，例如：
 
 ```bash
-npm --proxy http://127.0.0.1:7890 --https-proxy http://127.0.0.1:7890 install -g open-websearch
+npm --proxy http://127.0.0.1:7890 --https-proxy http://127.0.0.1:7890 install -g @open1s/qsearch
 ```
 
 - 运行时代理
   - 用于 daemon 已安装并准备执行联网 `search` / `fetch` 时。
-  - 这影响的是 `open-websearch serve` 启动后的联网请求，例如：
+  - 这影响的是 `qsearch serve` 启动后的联网请求，例如：
 
 ```bash
-USE_PROXY=true PROXY_URL=http://127.0.0.1:7890 open-websearch serve
+USE_PROXY=true PROXY_URL=http://127.0.0.1:7890 qsearch serve
 ```
 
 如果安装阶段需要 npm 代理，而 daemon 启动后联网 search/fetch 也需要代理，那么这两步要分别处理，不要混成同一种代理设置。
 
 ## CLI 与本地 daemon
 
-CLI 用于一次性执行。本地 daemon 是常驻的本地 HTTP 服务，适合重复调用并减少冷启动摩擦。请用 `open-websearch serve` 显式启动 daemon，用 `open-websearch status` 显式检查状态。
+CLI 用于一次性执行。本地 daemon 是常驻的本地 HTTP 服务，适合重复调用并减少冷启动摩擦。请用 `qsearch serve` 显式启动 daemon，用 `qsearch status` 显式检查状态。
 
 `search`、`fetch-web` 这类 action commands 会在默认本地 daemon 可用时优先尝试走 daemon；如果显式传入 `--daemon-url`，则会固定走该 daemon 路径，并关闭静默回退到 direct execution 的行为。
 
@@ -202,14 +201,14 @@ npm run build
 
 ```bash
 npm run serve
-# 全局安装后：open-websearch serve
+# 全局安装后：qsearch serve
 ```
 
 查看状态：
 
 ```bash
 npm run status -- --json
-# 全局安装后：open-websearch status --json
+# 全局安装后：qsearch status --json
 ```
 
 执行一次性本地 CLI 搜索：
@@ -219,7 +218,7 @@ npm run search:cli -- "open web search" --json
 ```
 
 说明：
-- 裸命令 `open-websearch` 走的是 MCP server 兼容入口，不是 agent 自动化里推荐的 daemon 启动方式。
+- 裸命令 `qsearch` 走的是 MCP server 兼容入口，不是 agent 自动化里推荐的 daemon 启动方式。
 - 做正文提取时，优先先搜索，再对更具体的结果页调用 `fetch-web`。部分首页或重 JS 页面本身就不一定能提取出可读正文。
 
 本地 daemon HTTP API（`serve`、`status`、`GET /health`、`POST /search`、`POST /fetch-*`）请参考 [docs/http-api.md](docs/http-api.md)。
@@ -232,7 +231,7 @@ npm run search:cli -- "open web search" --json
 
 ## 安装指南
 
-如果你是把 `open-websearch` 当作 MCP server 使用，请继续看下面的 MCP 安装方式。
+如果你是把 `qsearch` 当作 MCP server 使用，请继续看下面的 MCP 安装方式。
 
 ### NPX 快速启动（推荐）
 
@@ -240,21 +239,21 @@ npm run search:cli -- "open web search" --json
 
 ```bash
 # 基本使用
-npx open-websearch@latest
+npx @open1s/qsearch@latest
 
 # 带环境变量（Linux/macOS）
-DEFAULT_SEARCH_ENGINE=duckduckgo ENABLE_CORS=true npx open-websearch@latest
+DEFAULT_SEARCH_ENGINE=duckduckgo ENABLE_CORS=true npx @open1s/qsearch@latest
 
 # Windows PowerShell
-$env:DEFAULT_SEARCH_ENGINE="duckduckgo"; $env:ENABLE_CORS="true"; npx open-websearch@latest
+$env:DEFAULT_SEARCH_ENGINE="duckduckgo"; $env:ENABLE_CORS="true"; npx @open1s/qsearch@latest
 
 # Windows CMD
-set MODE=stdio && set DEFAULT_SEARCH_ENGINE=duckduckgo && npx open-websearch@latest
+set MODE=stdio && set DEFAULT_SEARCH_ENGINE=duckduckgo && npx @open1s/qsearch@latest
 
 # 跨平台（需要 cross-env，用于本地开发）
 # 全局安装
-npm install -g open-websearch
-npx cross-env DEFAULT_SEARCH_ENGINE=duckduckgo ENABLE_CORS=true open-websearch
+npm install -g @open1s/qsearch
+npx cross-env DEFAULT_SEARCH_ENGINE=duckduckgo ENABLE_CORS=true qsearch
 ```
 
 **环境变量说明：**
@@ -278,7 +277,7 @@ npx cross-env DEFAULT_SEARCH_ENGINE=duckduckgo ENABLE_CORS=true open-websearch
 | `PLAYWRIGHT_CDP_ENDPOINT` | 空 | 有效的 Chromium CDP 地址 | 通过 CDP 连接现有 Chromium 实例 |
 | `PLAYWRIGHT_HEADLESS` | `true` | `true`, `false` | Playwright Chromium 是否以无头模式运行 |
 | `PLAYWRIGHT_NAVIGATION_TIMEOUT_MS` | `20000` | 正整数 | Playwright 页面导航和 Bing 结果等待超时时间 |
-| `OPEN_WEBSEARCH_PROFILE_DIR` | `<tmpdir>/open-websearch-browser-profiles` | 任意可写目录 | 本地浏览器持久化 profile 的根目录（见下方“浏览器状态说明”） |
+| `QSEARCH_PROFILE_DIR` | `<tmpdir>/qsearch-browser-profiles` | 任意可写目录 | 本地浏览器持久化 profile 的根目录（见下方“浏览器状态说明”） |
 | `MCP_TOOL_SEARCH_NAME` | `search` | 有效的MCP工具名称 | 搜索工具的自定义名称；设为 `<disabled>`（bash/zsh 中需引号 `'<disabled>'`，Windows cmd 中需双引号 `"<disabled>"`）可禁用该工具。无效名称会回退到默认值并给出警告
 | `MCP_TOOL_FETCH_LINUXDO_NAME` | `fetchLinuxDoArticle` | 有效的MCP工具名称 | Linux.do文章获取工具的自定义名称；设为 `<disabled>`（bash/zsh 中需引号 `'<disabled>'`，Windows cmd 中需双引号 `"<disabled>"`）可禁用该工具。无效名称会回退到默认值并给出警告
 | `MCP_TOOL_FETCH_CSDN_NAME` | `fetchCsdnArticle` | 有效的MCP工具名称 | CSDN文章获取工具的自定义名称；设为 `<disabled>`（bash/zsh 中需引号 `'<disabled>'`，Windows cmd 中需双引号 `"<disabled>"`）可禁用该工具。无效名称会回退到默认值并给出警告
@@ -289,25 +288,25 @@ npx cross-env DEFAULT_SEARCH_ENGINE=duckduckgo ENABLE_CORS=true open-websearch
 **常用配置示例：**
 ```bash
 # 启用代理（适用于网络受限地区）
-USE_PROXY=true PROXY_URL=http://127.0.0.1:7890 npx open-websearch@latest
+USE_PROXY=true PROXY_URL=http://127.0.0.1:7890 npx @open1s/qsearch@latest
 
 # 仅当目标网站证书链异常时使用
-FETCH_WEB_INSECURE_TLS=true npx open-websearch@latest
+FETCH_WEB_INSECURE_TLS=true npx @open1s/qsearch@latest
 
 # 先走请求，失败后再回退到 Playwright（如果已安装）
-SEARCH_MODE=auto npx open-websearch@latest
+SEARCH_MODE=auto npx @open1s/qsearch@latest
 
 # 强制仅使用请求模式
-SEARCH_MODE=request npx open-websearch@latest
+SEARCH_MODE=request npx @open1s/qsearch@latest
 
 # 将搜索工具重命名为 webSearch
-MCP_TOOL_SEARCH_NAME=webSearch npx open-websearch@latest
+MCP_TOOL_SEARCH_NAME=webSearch npx @open1s/qsearch@latest
 
 # 禁用搜索工具
-MCP_TOOL_SEARCH_NAME='<disabled>' npx open-websearch@latest
+MCP_TOOL_SEARCH_NAME='<disabled>' npx @open1s/qsearch@latest
 
 # 完整配置
-DEFAULT_SEARCH_ENGINE=duckduckgo ENABLE_CORS=true USE_PROXY=true PROXY_URL=http://127.0.0.1:7890 PORT=8080 npx open-websearch@latest
+DEFAULT_SEARCH_ENGINE=duckduckgo ENABLE_CORS=true USE_PROXY=true PROXY_URL=http://127.0.0.1:7890 PORT=8080 npx @open1s/qsearch@latest
 ```
 > **注意：** `<disabled>` 包含 shell 特殊字符。bash/zsh 中需用单引号 `'<disabled>'`，Windows cmd 中需用双引号 `"<disabled>"`。
 
@@ -317,24 +316,24 @@ DEFAULT_SEARCH_ENGINE=duckduckgo ENABLE_CORS=true USE_PROXY=true PROXY_URL=http:
 ```bash
 npm install playwright
 npx playwright install chromium
-SEARCH_MODE=auto npx open-websearch@latest
+SEARCH_MODE=auto npx @open1s/qsearch@latest
 ```
 
 2. 只安装精简客户端并复用现有浏览器：
 ```bash
 npm install playwright-core
-PLAYWRIGHT_PACKAGE=playwright-core PLAYWRIGHT_EXECUTABLE_PATH=/path/to/chromium SEARCH_MODE=auto npx open-websearch@latest
+PLAYWRIGHT_PACKAGE=playwright-core PLAYWRIGHT_EXECUTABLE_PATH=/path/to/chromium SEARCH_MODE=auto npx @open1s/qsearch@latest
 ```
 
 3. 复用机器上其他位置已经安装好的 Playwright 包：
 ```bash
-PLAYWRIGHT_MODULE_PATH=/absolute/path/to/node_modules/playwright SEARCH_MODE=playwright npx open-websearch@latest
+PLAYWRIGHT_MODULE_PATH=/absolute/path/to/node_modules/playwright SEARCH_MODE=playwright npx @open1s/qsearch@latest
 ```
 
 4. 连接现有远端浏览器：
 ```bash
 npm install playwright-core
-PLAYWRIGHT_PACKAGE=playwright-core PLAYWRIGHT_WS_ENDPOINT=ws://127.0.0.1:3000/ SEARCH_MODE=auto npx open-websearch@latest
+PLAYWRIGHT_PACKAGE=playwright-core PLAYWRIGHT_WS_ENDPOINT=ws://127.0.0.1:3000/ SEARCH_MODE=auto npx @open1s/qsearch@latest
 ```
 
 5. 通过 CDP 复用本地 Chrome/Chromium 会话：
@@ -342,10 +341,10 @@ PLAYWRIGHT_PACKAGE=playwright-core PLAYWRIGHT_WS_ENDPOINT=ws://127.0.0.1:3000/ S
 npm install playwright-core
 
 # 先启动带调试端口的 Chrome/Chromium
-chrome --remote-debugging-port=9222 --user-data-dir=/tmp/open-websearch-chrome
+chrome --remote-debugging-port=9222 --user-data-dir=/tmp/qsearch-chrome
 
 # 再通过 CDP 连接
-PLAYWRIGHT_PACKAGE=playwright-core PLAYWRIGHT_CDP_ENDPOINT=http://127.0.0.1:9222 SEARCH_MODE=auto npx open-websearch@latest
+PLAYWRIGHT_PACKAGE=playwright-core PLAYWRIGHT_CDP_ENDPOINT=http://127.0.0.1:9222 SEARCH_MODE=auto npx @open1s/qsearch@latest
 ```
 如果你想复用自己已经登录过或已经过验证的浏览器会话，这通常是最实用的接入方式。
 
@@ -355,11 +354,11 @@ npm install playwright-core
 
 & "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe" `
   --remote-debugging-port=9222 `
-  --user-data-dir="$env:TEMP\open-websearch-chrome"
+  --user-data-dir="$env:TEMP\qsearch-chrome"
 $env:PLAYWRIGHT_PACKAGE="playwright-core"
 $env:PLAYWRIGHT_CDP_ENDPOINT="http://127.0.0.1:9222"
 $env:SEARCH_MODE="auto"
-npx open-websearch@latest
+npx @open1s/qsearch@latest
 ```
 
 模式说明：
@@ -376,9 +375,9 @@ npx open-websearch@latest
 
 浏览器状态说明（本地共享 profile）：
 - 本地浏览器模式会跨 fetch、跨进程重启复用持久化 context/页面。同一 origin 的 cookies、storage、cache 和 Service Worker 状态因此会在多次浏览器路径抓取之间保留。
-- 这对单用户、有状态抓取是有意为之的取舍（保持反爬状态、避免反复启动浏览器）。如果 daemon 会被多个互不信任的调用方共享，请改用 `PLAYWRIGHT_WS_ENDPOINT`/`PLAYWRIGHT_CDP_ENDPOINT` 连接各自隔离的浏览器，或为每个调用方指定独立的 `OPEN_WEBSEARCH_PROFILE_DIR`。
+- 这对单用户、有状态抓取是有意为之的取舍（保持反爬状态、避免反复启动浏览器）。如果 daemon 会被多个互不信任的调用方共享，请改用 `PLAYWRIGHT_WS_ENDPOINT`/`PLAYWRIGHT_CDP_ENDPOINT` 连接各自隔离的浏览器，或为每个调用方指定独立的 `QSEARCH_PROFILE_DIR`。
 - 此共享状态是服务级的，仅用于匿名访问公共网页：服务本身不会登录任何站点，因此不应承载个人账号密码与登录态，请勿依赖它存放已登录或个性化会话。远程端点（`PLAYWRIGHT_WS_ENDPOINT`/`PLAYWRIGHT_CDP_ENDPOINT`）会继承所连浏览器的状态，若将其指向个人已登录浏览器，该浏览器的登录态与个性化状态也会一并被本服务共享。
-- 如需清理 profile 状态：在本地浏览器未运行时，删除 `OPEN_WEBSEARCH_PROFILE_DIR`（默认为 `<tmpdir>/open-websearch-browser-profiles`）下的浏览器 profile 目录即可。
+- 如需清理 profile 状态：在本地浏览器未运行时，删除 `QSEARCH_PROFILE_DIR`（默认为 `<tmpdir>/qsearch-browser-profiles`）下的浏览器 profile 目录即可。
 
 **Windows 用户注意事项：**
 - 在 PowerShell 中使用 `$env:VAR="value"; ` 语法
@@ -402,8 +401,8 @@ npm run build
 ```json
 {
   "mcpServers": {
-    "web-search": {
-      "name": "Web Search MCP",
+    "qsearch": {
+      "name": "QSearch MCP",
       "type": "streamableHttp",
       "description": "Multi-engine web search with article fetching",
       "isActive": true,
@@ -417,13 +416,13 @@ Windows 下的 NPX 配置：
 ```json
 {
   "mcpServers": {
-    "web-search": {
+    "qsearch": {
       "command": "cmd",
       "args": [
         "/c",
         "npx",
         "-y",
-        "open-websearch@latest"
+        "@open1s/qsearch@latest"
       ],
       "env": {
         "MODE": "stdio",
@@ -436,7 +435,7 @@ Windows 下的 NPX 配置：
 ```
 
 代理与 TLS 说明：
-- open-websearch 现在会在内部显式关闭 Axios 对环境变量代理的自动读取，只走 `USE_PROXY` + `PROXY_URL` 这条显式代理路径。
+- qsearch 现在会在内部显式关闭 Axios 对环境变量代理的自动读取，只走 `USE_PROXY` + `PROXY_URL` 这条显式代理路径。
 - 当 `USE_PROXY=true` 时，所有基于 Axios 的网络请求都会统一走配置的 `PROXY_URL` 路径，不再出现一部分请求直连、一部分请求读取环境变量代理的混合行为。
 - 如果 `PROXY_URL` 指向的是本地规则代理客户端，该客户端仍然可以自行决定哪些目标走 `DIRECT`、哪些目标走代理。
 - 如果 `PROXY_URL` 指向固定上游代理或固定出口，百度、CSDN、掘金、Linux.do、GitHub 这类对地区较敏感的站点表现可能会和之前不同。
@@ -448,13 +447,13 @@ Windows 下的 NPX 配置：
 ```json
 {
   "mcpServers": {
-    "web-search": {
+    "qsearch": {
       "transport": {
         "type": "streamableHttp",
         "url": "http://localhost:3000/mcp"
       }
     },
-    "web-search-sse": {
+    "qsearch-sse": {
       "transport": {
         "type": "sse",
         "url": "http://localhost:3000/sse"
@@ -468,11 +467,11 @@ Windows 下的 NPX 配置：
 ```json
 {
   "mcpServers": {
-    "web-search": {
+    "qsearch": {
       "type": "http",
       "url": "http://localhost:3000/mcp"
     },
-    "web-search-sse": {
+    "qsearch-sse": {
       "type": "sse",
       "url": "http://localhost:3000/sse"
     }
@@ -484,9 +483,9 @@ Windows 下的 NPX 配置：
 ```json
 {
   "mcpServers": {
-    "web-search": {
+    "qsearch": {
       "args": [
-        "open-websearch@latest"
+        "@open1s/qsearch@latest"
       ],
       "command": "npx",
       "env": {
@@ -503,7 +502,7 @@ Windows 下的 NPX 配置：
 ```json
 {
   "mcpServers": {
-    "open-websearch-local": {
+    "qsearch-local": {
       "command": "node",
       "args": ["C:/你的项目路径/build/index.js"],
       "env": {
@@ -526,7 +525,7 @@ docker-compose up -d
 
 或者直接使用Docker：
 ```bash
-docker run -d --name web-search -p 3000:3000 -e ENABLE_CORS=true -e CORS_ORIGIN=* ghcr.io/aas-ee/open-web-search:latest
+docker run -d --name qsearch -p 3000:3000 -e ENABLE_CORS=true -e CORS_ORIGIN=* ghcr.io/open1s/qsearch:latest
 ```
 
 配置环境变量说明：
@@ -544,16 +543,16 @@ docker run -d --name web-search -p 3000:3000 -e ENABLE_CORS=true -e CORS_ORIGIN=
 ```json
 {
   "mcpServers": {
-    "web-search": {
-      "name": "Web Search MCP",
+    "qsearch": {
+      "name": "QSearch MCP",
       "type": "streamableHttp",
       "description": "Multi-engine web search with article fetching",
       "isActive": true,
       "baseUrl": "http://localhost:3000/mcp"
     },
-    "web-search-sse": {
+    "qsearch-sse": {
       "transport": {
-        "name": "Web Search MCP",
+        "name": "QSearch MCP",
         "type": "sse",
         "description": "Multi-engine web search with article fetching",
         "isActive": true,
@@ -584,7 +583,7 @@ docker run -d --name web-search -p 3000:3000 -e ENABLE_CORS=true -e CORS_ORIGIN=
 使用示例：
 ```typescript
 use_mcp_tool({
-  server_name: "web-search",
+  server_name: "qsearch",
   tool_name: "search",
   arguments: {
     query: "搜索内容",
@@ -621,7 +620,7 @@ use_mcp_tool({
 使用示例：
 ```typescript
 use_mcp_tool({
-  server_name: "web-search",
+  server_name: "qsearch",
   tool_name: "fetchCsdnArticle",
   arguments: {
     url: "https://blog.csdn.net/xxx/article/details/xxx"
@@ -651,7 +650,7 @@ use_mcp_tool({
 使用示例：
 ```typescript
 use_mcp_tool({
-  server_name: "web-search",
+  server_name: "qsearch",
   tool_name: "fetchLinuxDoArticle",
   arguments: {
     url: "https://xxxx.json"
@@ -683,10 +682,10 @@ use_mcp_tool({
 使用示例：
 ```typescript
 use_mcp_tool({
-  server_name: "web-search",
+  server_name: "qsearch",
   tool_name: "fetchGithubReadme",
   arguments: {
-    url: "https://github.com/Aas-ee/open-webSearch"
+    url: "https://github.com/open1s/qsearch"
   }
 })
 ```
@@ -701,7 +700,7 @@ use_mcp_tool({
 ```json
 [
   {
-    "content": "<div align=\"center\">\n\n# Open-WebSearch MCP Server..."
+    "content": "<div align=\"center\">\n\n# QSearch MCP Server..."
   }
 ]
 ```
@@ -727,10 +726,10 @@ use_mcp_tool({
 使用示例：
 ```typescript
 use_mcp_tool({
-  server_name: "web-search",
+  server_name: "qsearch",
   tool_name: "fetchWebContent",
   arguments: {
-    url: "https://raw.githubusercontent.com/Aas-ee/open-webSearch/main/README.md",
+    url: "https://raw.githubusercontent.com/open1s/qsearch/main/README.md",
     maxChars: 12000,
     renderMode: "auto"
   }
@@ -740,13 +739,13 @@ use_mcp_tool({
 返回示例：
 ```json
 {
-  "url": "https://raw.githubusercontent.com/Aas-ee/open-webSearch/main/README.md",
-  "finalUrl": "https://raw.githubusercontent.com/Aas-ee/open-webSearch/main/README.md",
+  "url": "https://raw.githubusercontent.com/open1s/qsearch/main/README.md",
+  "finalUrl": "https://raw.githubusercontent.com/open1s/qsearch/main/README.md",
   "contentType": "text/plain; charset=utf-8",
   "title": "",
   "retrievalMethod": "request",
   "truncated": false,
-  "content": "# Open-WebSearch MCP Server ..."
+  "content": "# QSearch MCP Server ..."
 }
 ```
 
@@ -764,7 +763,7 @@ use_mcp_tool({
 使用示例：
 ```typescript
 use_mcp_tool({
-  server_name: "web-search",
+  server_name: "qsearch",
   tool_name: "fetchJuejinArticle",
   arguments: {
     url: "https://juejin.cn/post/7520959840199360563"
@@ -779,7 +778,7 @@ use_mcp_tool({
 ```json
 [
   {
-    "content": "🚀 开源 AI 联网搜索工具：Open-WebSearch MCP 全新升级，支持多引擎 + 流式响应..."
+    "content": "🚀 开源 AI 联网搜索工具：QSearch MCP 全新升级，支持多引擎 + 流式响应..."
   }
 ]
 ```
@@ -835,7 +834,7 @@ use_mcp_tool({
 - `ACR_REGISTRY`: 您的阿里云容器镜像服务URL（例如：`registry.cn-hangzhou.aliyuncs.com`）
 - `ACR_USERNAME`: 您的阿里云ACR用户名
 - `ACR_PASSWORD`: 您的阿里云ACR密码
-- `ACR_IMAGE_NAME`: 您在ACR中的镜像名称（例如：`your-namespace/open-web-search`）
+- `ACR_IMAGE_NAME`: 您在ACR中的镜像名称（例如：`your-namespace/qsearch`）
 
 #### CI/CD工作流程
 
@@ -851,7 +850,7 @@ use_mcp_tool({
     - 阿里云容器镜像服务 - 仅在配置ACR secrets时启用
 
 3. **镜像标签**：
-    - `ghcr.io/您的用户名/open-web-search:latest`
+    - `ghcr.io/您的用户名/qsearch:latest`
     - `您的ACR地址/您的镜像名:latest`（如果配置了ACR）
 
 #### Fork和发布步骤：
@@ -864,7 +863,7 @@ use_mcp_tool({
 4. **GitHub Actions将自动构建并推送**您的Docker镜像
 5. **使用您的镜像**，更新Docker命令：
    ```bash
-   docker run -d --name web-search -p 3000:3000 -e ENABLE_CORS=true -e CORS_ORIGIN=* ghcr.io/您的用户名/open-web-search:latest
+   docker run -d --name qsearch -p 3000:3000 -e ENABLE_CORS=true -e CORS_ORIGIN=* ghcr.io/您的用户名/qsearch:latest
    ```
 
 #### 注意事项：
@@ -877,6 +876,6 @@ use_mcp_tool({
 ## Star History
 如果项目对你有帮助，请考虑给个⭐ Star！
 
-[![Star History Chart](https://star-history.dera.page/svg?repos=Aas-ee/open-webSearch&type=Date)](https://star-history.dera.page/#Aas-ee/open-webSearch&Date)
+[![Star History Chart](https://star-history.dera.page/svg?repos=open1s/qsearch&type=Date)](https://star-history.dera.page/#open1s/qsearch&Date)
 
 </div>

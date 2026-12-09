@@ -1,5 +1,5 @@
 import { SupportedSearchEngine, normalizeEngineName, resolveRequestedEngines } from '../core/search/searchEngines.js';
-import { OpenWebSearchRuntime } from '../runtime/runtimeTypes.js';
+import { QSearchRuntime } from '../runtime/runtimeTypes.js';
 import { CliEnvelope, createErrorEnvelope, createSuccessEnvelope } from './protocol.js';
 import { startLocalDaemon } from '../adapters/http/localDaemon.js';
 import http from 'node:http';
@@ -44,23 +44,23 @@ export function commandNeedsRuntime(argv: string[]): boolean {
 
 function formatCliHelp(): string {
     return [
-        'open-websearch CLI',
+        'qsearch CLI',
         '',
         'Daemon control:',
-        '  open-websearch serve [--host HOST] [--port PORT]',
+        '  qsearch serve [--host HOST] [--port PORT]',
         '    Start the local daemon in the foreground.',
-        '  open-websearch status [--base-url URL] [--json]',
+        '  qsearch status [--base-url URL] [--json]',
         '    Check daemon status. `status` uses --base-url, not --daemon-url.',
         '',
         'One-shot action commands:',
-        '  open-websearch search <query> [--limit N] [--engine NAME] [--engines a,b] [--search-mode MODE] [--daemon-url URL] [--spawn] [--json]',
+        '  qsearch search <query> [--limit N] [--engine NAME] [--engines a,b] [--search-mode MODE] [--daemon-url URL] [--spawn] [--json]',
         '    Search the web. `--search-mode` is request|auto|playwright and currently only affects Bing.',
-        '  open-websearch fetch-web <url> [--max-chars N] [--render-mode MODE] [--readability] [--include-links] [--daemon-url URL] [--spawn] [--json]',
+        '  qsearch fetch-web <url> [--max-chars N] [--render-mode MODE] [--readability] [--include-links] [--daemon-url URL] [--spawn] [--json]',
         '    Fetch readable page content. `--render-mode` is request|auto|browser; browser renders directly with Playwright. `--readability` enables Mozilla Readability extraction; `--include-links` preserves article links.',
-        '  open-websearch fetch-github-readme <url> [--daemon-url URL] [--spawn] [--json]',
-        '  open-websearch fetch-csdn <url> [--daemon-url URL] [--spawn] [--json]',
-        '  open-websearch fetch-juejin <url> [--daemon-url URL] [--spawn] [--json]',
-        '  open-websearch fetch-linuxdo <url> [--daemon-url URL] [--spawn] [--json]',
+        '  qsearch fetch-github-readme <url> [--daemon-url URL] [--spawn] [--json]',
+        '  qsearch fetch-csdn <url> [--daemon-url URL] [--spawn] [--json]',
+        '  qsearch fetch-juejin <url> [--daemon-url URL] [--spawn] [--json]',
+        '  qsearch fetch-linuxdo <url> [--daemon-url URL] [--spawn] [--json]',
         '',
         'Common action flags:',
         '  --daemon-url URL',
@@ -71,12 +71,12 @@ function formatCliHelp(): string {
         '    Output only the structured JSON envelope for scripting or agent use.',
         '',
         'Execution model:',
-        '  - Use `open-websearch serve` to start the local daemon.',
-        '  - Use `open-websearch status` to check daemon status.',
+        '  - Use `qsearch serve` to start the local daemon.',
+        '  - Use `qsearch status` to check daemon status.',
         '  - `status` uses --base-url. Action commands such as `search` and `fetch-web` use --daemon-url.',
         '  - Action commands try the default local daemon first when available.',
         '  - `--daemon-url` makes the daemon path explicit and disables silent fallback to direct execution.',
-        '  - Bare `open-websearch` starts the MCP server compatibility path, not the recommended daemon path.',
+        '  - Bare `qsearch` starts the MCP server compatibility path, not the recommended daemon path.',
         '  - MCP tool names differ from CLI commands. For example:',
         '      fetchWebContent -> fetch-web',
         '      fetchGithubReadme -> fetch-github-readme'
@@ -136,7 +136,7 @@ function isFlag(value: string): boolean {
 }
 
 function getDefaultDaemonBaseUrl(): string {
-    return process.env.OPEN_WEBSEARCH_DAEMON_URL || `http://127.0.0.1:${process.env.OPEN_WEBSEARCH_DAEMON_PORT || '3210'}`;
+    return process.env.QSEARCH_DAEMON_URL || `http://127.0.0.1:${process.env.QSEARCH_DAEMON_PORT || '3210'}`;
 }
 
 function parsePositiveTimeout(value: string | undefined, fallback: number): number {
@@ -150,19 +150,19 @@ function getDaemonActionTimeoutMs(
     body: Record<string, unknown>
 ): number {
     if (path === '/fetch-web') {
-        return parsePositiveTimeout(process.env.OPEN_WEBSEARCH_DAEMON_ACTION_TIMEOUT_MS, 60000);
+        return parsePositiveTimeout(process.env.QSEARCH_DAEMON_ACTION_TIMEOUT_MS, 60000);
     }
     if (transport.daemonUrlExplicit) {
-        return parsePositiveTimeout(process.env.OPEN_WEBSEARCH_DAEMON_ACTION_TIMEOUT_MS, 15000);
+        return parsePositiveTimeout(process.env.QSEARCH_DAEMON_ACTION_TIMEOUT_MS, 15000);
     }
 
-    return parsePositiveTimeout(process.env.OPEN_WEBSEARCH_DAEMON_DISCOVERY_TIMEOUT_MS, 300);
+    return parsePositiveTimeout(process.env.QSEARCH_DAEMON_DISCOVERY_TIMEOUT_MS, 300);
 }
 
 function extractDaemonTransportArgs(argv: string[]): DaemonTransportArgs {
     const passthrough: string[] = [];
     let daemonUrl = getDefaultDaemonBaseUrl();
-    let daemonUrlExplicit = Boolean(process.env.OPEN_WEBSEARCH_DAEMON_URL);
+    let daemonUrlExplicit = Boolean(process.env.QSEARCH_DAEMON_URL);
     let shouldSpawn = false;
 
     for (let index = 0; index < argv.length; index += 1) {
@@ -174,7 +174,7 @@ function extractDaemonTransportArgs(argv: string[]): DaemonTransportArgs {
         }
 
         if (arg === '--base-url') {
-            throw new Error('--base-url is only valid with `open-websearch status`. Use --daemon-url for search and fetch commands.');
+            throw new Error('--base-url is only valid with `qsearch status`. Use --daemon-url for search and fetch commands.');
         }
 
         if (arg === '--daemon-url') {
@@ -200,7 +200,7 @@ function extractDaemonTransportArgs(argv: string[]): DaemonTransportArgs {
     };
 }
 
-export function parseSearchArgs(argv: string[], runtime: OpenWebSearchRuntime): ParsedSearchArgs {
+export function parseSearchArgs(argv: string[], runtime: QSearchRuntime): ParsedSearchArgs {
     const positional: string[] = [];
     const requestedEngines: string[] = [];
     let limit = 10;
@@ -394,7 +394,7 @@ export function parseFetchGithubArgs(argv: string[]): ParsedFetchGithubArgs {
 }
 
 export function parseStatusArgs(argv: string[]): ParsedStatusArgs {
-    let baseUrl = process.env.OPEN_WEBSEARCH_DAEMON_URL || `http://127.0.0.1:${process.env.OPEN_WEBSEARCH_DAEMON_PORT || '3210'}`;
+    let baseUrl = process.env.QSEARCH_DAEMON_URL || `http://127.0.0.1:${process.env.QSEARCH_DAEMON_PORT || '3210'}`;
     let json = false;
 
     for (let index = 0; index < argv.length; index += 1) {
@@ -406,7 +406,7 @@ export function parseStatusArgs(argv: string[]): ParsedStatusArgs {
         }
 
         if (arg === '--daemon-url') {
-            throw new Error('--daemon-url is only valid for search and fetch commands. Use --base-url with `open-websearch status`.');
+            throw new Error('--daemon-url is only valid for search and fetch commands. Use --base-url with `qsearch status`.');
         }
 
         if (arg === '--base-url') {
@@ -433,8 +433,8 @@ export function parseStatusArgs(argv: string[]): ParsedStatusArgs {
 }
 
 export function parseServeArgs(argv: string[]): ParsedServeArgs {
-    let host = process.env.OPEN_WEBSEARCH_DAEMON_HOST || '127.0.0.1';
-    let port = Number(process.env.OPEN_WEBSEARCH_DAEMON_PORT || '3210');
+    let host = process.env.QSEARCH_DAEMON_HOST || '127.0.0.1';
+    let port = Number(process.env.QSEARCH_DAEMON_PORT || '3210');
 
     for (let index = 0; index < argv.length; index += 1) {
         const arg = argv[index];
@@ -476,7 +476,7 @@ export function parseServeArgs(argv: string[]): ParsedServeArgs {
     };
 }
 
-function formatSearchHumanReadable(result: Awaited<ReturnType<OpenWebSearchRuntime['services']['search']['execute']>>): string {
+function formatSearchHumanReadable(result: Awaited<ReturnType<QSearchRuntime['services']['search']['execute']>>): string {
     const lines = [
         `Search completed for "${result.query}"`,
         `Engines: ${result.engines.join(', ')}`,
@@ -497,7 +497,7 @@ function formatSearchHumanReadable(result: Awaited<ReturnType<OpenWebSearchRunti
     return lines.join('\n');
 }
 
-function formatFetchWebHumanReadable(result: Awaited<ReturnType<OpenWebSearchRuntime['services']['fetchWeb']['execute']>>): string {
+function formatFetchWebHumanReadable(result: Awaited<ReturnType<QSearchRuntime['services']['fetchWeb']['execute']>>): string {
     const lines = [
         `Fetched web content from ${result.finalUrl}`,
         `Title: ${result.title ?? '(none)'}`,
@@ -744,11 +744,11 @@ function getDaemonCliErrorCode(error: unknown): string {
 
 function getDaemonCliErrorHint(error: unknown): string {
     if (error instanceof DaemonUnavailableError) {
-        return 'Start the local daemon with `open-websearch serve`, or remove --daemon-url to use direct execution.';
+        return 'Start the local daemon with `qsearch serve`, or remove --daemon-url to use direct execution.';
     }
 
     if (error instanceof DaemonRequestTimeoutError) {
-        return 'The daemon is reachable but did not finish the request in time. Retry with a simpler request, raise OPEN_WEBSEARCH_DAEMON_ACTION_TIMEOUT_MS, or use direct execution without --daemon-url.';
+        return 'The daemon is reachable but did not finish the request in time. Retry with a simpler request, raise QSEARCH_DAEMON_ACTION_TIMEOUT_MS, or use direct execution without --daemon-url.';
     }
 
     if (error instanceof DaemonRequestFailedError) {
@@ -851,7 +851,7 @@ async function defaultSpawnDaemon(args: ParsedServeArgs): Promise<void> {
 
 export async function runCli(
     argv: string[],
-    runtime: OpenWebSearchRuntime,
+    runtime: QSearchRuntime,
     io: CliIo,
     options: RunCliOptions = {}
 ): Promise<number | null> {
@@ -878,17 +878,17 @@ export async function runCli(
                 io.stdout(JSON.stringify(createErrorEnvelope(
                     'invalid_arguments',
                     message,
-                    { hint: 'Use `open-websearch search <query> [--limit N] [--engine NAME] [--search-mode MODE] [--json]`.' }
+                    { hint: 'Use `qsearch search <query> [--limit N] [--engine NAME] [--search-mode MODE] [--json]`.' }
                 ), null, 2));
             } else {
                 io.stderr(message);
-                io.stderr('Usage: open-websearch search <query> [--limit N] [--engine NAME] [--engines a,b] [--search-mode MODE] [--json]');
+                io.stderr('Usage: qsearch search <query> [--limit N] [--engine NAME] [--engines a,b] [--search-mode MODE] [--json]');
             }
             return 1;
         }
 
         try {
-            const daemonResult = await tryDaemonRequest<Awaited<ReturnType<OpenWebSearchRuntime['services']['search']['execute']>>>(
+            const daemonResult = await tryDaemonRequest<Awaited<ReturnType<QSearchRuntime['services']['search']['execute']>>>(
                 transport,
                 '/search',
                 {
@@ -953,17 +953,17 @@ export async function runCli(
                 io.stdout(JSON.stringify(createErrorEnvelope(
                     'invalid_arguments',
                     message,
-                    { hint: 'Use `open-websearch fetch-web <url> [--max-chars N] [--render-mode request|auto|browser] [--json]`.' }
+                    { hint: 'Use `qsearch fetch-web <url> [--max-chars N] [--render-mode request|auto|browser] [--json]`.' }
                 ), null, 2));
             } else {
                 io.stderr(message);
-                io.stderr('Usage: open-websearch fetch-web <url> [--max-chars N] [--render-mode request|auto|browser] [--readability] [--include-links] [--json]');
+                io.stderr('Usage: qsearch fetch-web <url> [--max-chars N] [--render-mode request|auto|browser] [--readability] [--include-links] [--json]');
             }
             return 1;
         }
 
         try {
-            const daemonResult = await tryDaemonRequest<Awaited<ReturnType<OpenWebSearchRuntime['services']['fetchWeb']['execute']>>>(
+            const daemonResult = await tryDaemonRequest<Awaited<ReturnType<QSearchRuntime['services']['fetchWeb']['execute']>>>(
                 transport,
                 '/fetch-web',
                 {
@@ -1040,11 +1040,11 @@ export async function runCli(
                 io.stdout(JSON.stringify(createErrorEnvelope(
                     'invalid_arguments',
                     message,
-                    { hint: 'Use `open-websearch fetch-github-readme <repository-url> [--json]`.' }
+                    { hint: 'Use `qsearch fetch-github-readme <repository-url> [--json]`.' }
                 ), null, 2));
             } else {
                 io.stderr(message);
-                io.stderr('Usage: open-websearch fetch-github-readme <repository-url> [--json]');
+                io.stderr('Usage: qsearch fetch-github-readme <repository-url> [--json]');
             }
             return 1;
         }
@@ -1122,11 +1122,11 @@ export async function runCli(
                 io.stdout(JSON.stringify(createErrorEnvelope(
                     'invalid_arguments',
                     message,
-                    { hint: 'Use `open-websearch fetch-csdn <article-url> [--json]`.' }
+                    { hint: 'Use `qsearch fetch-csdn <article-url> [--json]`.' }
                 ), null, 2));
             } else {
                 io.stderr(message);
-                io.stderr('Usage: open-websearch fetch-csdn <article-url> [--json]');
+                io.stderr('Usage: qsearch fetch-csdn <article-url> [--json]');
             }
             return 1;
         }
@@ -1191,11 +1191,11 @@ export async function runCli(
                 io.stdout(JSON.stringify(createErrorEnvelope(
                     'invalid_arguments',
                     message,
-                    { hint: 'Use `open-websearch fetch-juejin <article-url> [--json]`.' }
+                    { hint: 'Use `qsearch fetch-juejin <article-url> [--json]`.' }
                 ), null, 2));
             } else {
                 io.stderr(message);
-                io.stderr('Usage: open-websearch fetch-juejin <article-url> [--json]');
+                io.stderr('Usage: qsearch fetch-juejin <article-url> [--json]');
             }
             return 1;
         }
@@ -1260,11 +1260,11 @@ export async function runCli(
                 io.stdout(JSON.stringify(createErrorEnvelope(
                     'invalid_arguments',
                     message,
-                    { hint: 'Use `open-websearch fetch-linuxdo <article-url> [--json]`.' }
+                    { hint: 'Use `qsearch fetch-linuxdo <article-url> [--json]`.' }
                 ), null, 2));
             } else {
                 io.stderr(message);
-                io.stderr('Usage: open-websearch fetch-linuxdo <article-url> [--json]');
+                io.stderr('Usage: qsearch fetch-linuxdo <article-url> [--json]');
             }
             return 1;
         }
@@ -1327,11 +1327,11 @@ export async function runCli(
                 io.stdout(JSON.stringify(createErrorEnvelope(
                     'invalid_arguments',
                     message,
-                    { hint: 'Use `open-websearch status [--base-url URL] [--json]`.' }
+                    { hint: 'Use `qsearch status [--base-url URL] [--json]`.' }
                 ), null, 2));
             } else {
                 io.stderr(message);
-                io.stderr('Usage: open-websearch status [--base-url URL] [--json]');
+                io.stderr('Usage: qsearch status [--base-url URL] [--json]');
             }
             return 1;
         }
@@ -1339,7 +1339,7 @@ export async function runCli(
         try {
             const payload = await fetchJsonWithTimeout<StatusPayload>(
                 `${parsed.baseUrl}/status`,
-                Number(process.env.OPEN_WEBSEARCH_DAEMON_TIMEOUT_MS || '2000')
+                Number(process.env.QSEARCH_DAEMON_TIMEOUT_MS || '2000')
             );
             if (parsed.json) {
                 io.stdout(JSON.stringify(payload, null, 2));
@@ -1351,7 +1351,7 @@ export async function runCli(
                 }
             } else {
                 if (!parsed.json) {
-                    io.stderr(`Local open-websearch daemon returned an error: ${formatEnvelopeError(payload)}`);
+                    io.stderr(`Local qsearch daemon returned an error: ${formatEnvelopeError(payload)}`);
                     if (payload.hint) {
                         io.stderr(payload.hint);
                     }
@@ -1365,15 +1365,15 @@ export async function runCli(
             if (parsed.json) {
                 io.stdout(JSON.stringify(createErrorEnvelope(
                     'daemon_unavailable',
-                    `Local open-websearch daemon is not reachable: ${message}`,
+                    `Local qsearch daemon is not reachable: ${message}`,
                     {
                         retryable: true,
-                        hint: 'Run `open-websearch serve` first, or point `--base-url` to a reachable daemon.'
+                        hint: 'Run `qsearch serve` first, or point `--base-url` to a reachable daemon.'
                     }
                 ), null, 2));
             } else {
-                io.stderr(`Local open-websearch daemon is not reachable: ${message}`);
-                io.stderr('Run `open-websearch serve` first, or point `--base-url` to a reachable daemon.');
+                io.stderr(`Local qsearch daemon is not reachable: ${message}`);
+                io.stderr('Run `qsearch serve` first, or point `--base-url` to a reachable daemon.');
             }
             return 1;
         }
@@ -1386,7 +1386,7 @@ export async function runCli(
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
             io.stderr(message);
-            io.stderr('Usage: open-websearch serve [--host HOST] [--port PORT]');
+            io.stderr('Usage: qsearch serve [--host HOST] [--port PORT]');
             return 1;
         }
 
@@ -1397,7 +1397,7 @@ export async function runCli(
                 version: packageVersion
             });
 
-            io.stdout(`Local open-websearch daemon running at ${daemon.baseUrl}`);
+            io.stdout(`Local qsearch daemon running at ${daemon.baseUrl}`);
             const signalSource = options.signalSource ?? process;
 
             return await new Promise<number>((resolve) => {
@@ -1435,7 +1435,7 @@ export async function runCli(
 
     const unknownCommandMessage = getUnknownCommandMessage(command);
     const unknownCommandHint = [
-        'Use `open-websearch --help` to see CLI commands.',
+        'Use `qsearch --help` to see CLI commands.',
         'MCP tool names are not always the same as CLI commands.'
     ].join(' ');
 

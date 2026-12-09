@@ -11,14 +11,14 @@ if (process.platform !== 'win32') {
     console.log('SKIP: test-browser-sharing requires Windows (uses PowerShell for process enumeration).');
     process.exit(0);
 }
-if (!process.env.OPEN_WEBSEARCH_INTEGRATION_TESTS) {
-    console.log('SKIP: Set OPEN_WEBSEARCH_INTEGRATION_TESTS=1 to run (only kills browser processes started against the test profile).');
+if (!process.env.QSEARCH_INTEGRATION_TESTS) {
+    console.log('SKIP: Set QSEARCH_INTEGRATION_TESTS=1 to run (only kills browser processes started against the test profile).');
     process.exit(0);
 }
 
 // 隔离的测试 profile：清理时只杀使用本目录的浏览器进程，不碰用户自己打开的 Edge。
-const TEST_PROFILE_DIR = mkdtempSync(path.join(tmpdir(), 'ows-test-browser-sharing-'));
-process.env.OPEN_WEBSEARCH_PROFILE_DIR = TEST_PROFILE_DIR;
+const TEST_PROFILE_DIR = mkdtempSync(path.join(tmpdir(), 'qsearch-test-browser-sharing-'));
+process.env.QSEARCH_PROFILE_DIR = TEST_PROFILE_DIR;
 
 function listTestBrowserRootPids(): number[] {
     try {
@@ -83,7 +83,7 @@ async function main(): Promise<void> {
         // 强制浏览器路径 fetch — 应复用同一个浏览器。
         // 这里不用 fetchWebContent：它可能直接走 HTTP 返回，即使不进浏览器也不会新增进程，使“复用”断言空转；fetchPageHtmlWithBrowser 必然真实执行渲染路径。
         console.log('  3. fetchPageHtmlWithBrowser（强制浏览器路径）...');
-        const fwcPage = await fetchPageHtmlWithBrowser('https://github.com/Ebola-Chan-bot/open-webSearch');
+        const fwcPage = await fetchPageHtmlWithBrowser('https://github.com/open1s/qsearch');
         if (!fwcPage.html.trim()) {
             failed++;
             console.error('      ❌ fetch 浏览器路径返回空 HTML');
@@ -113,7 +113,7 @@ async function main(): Promise<void> {
         await shutdownLocalPlaywrightBrowserSessions();
 
         console.log('  1. fetchPageHtmlWithBrowser（强制浏览器路径）...');
-        const page = await fetchPageHtmlWithBrowser('https://github.com/Ebola-Chan-bot/open-webSearch');
+        const page = await fetchPageHtmlWithBrowser('https://github.com/open1s/qsearch');
         if (!page.html.trim()) {
             failed++;
             console.error('  ❌ fetch 浏览器路径返回空 HTML');
@@ -161,7 +161,7 @@ async function main(): Promise<void> {
         const a1 = listTestBrowserRootPids();
         console.log(`  search后: ${a1.length} 个 (${r1.length} 条)`);
 
-        const headedPage = await fetchPageHtmlWithBrowser('https://github.com/Ebola-Chan-bot/open-webSearch');
+        const headedPage = await fetchPageHtmlWithBrowser('https://github.com/open1s/qsearch');
         const a2 = listTestBrowserRootPids();
         const n1 = a2.filter(p => !a1.includes(p));
         console.log(`  fetch后: ${a2.length} 个 ${n1.length === 0 ? '✅' : '❌'} (html ${headedPage.html.length} 字符)`);

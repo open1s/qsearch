@@ -10,14 +10,14 @@ if (process.platform !== 'win32') {
     console.log('SKIP: test-no-window requires Windows (uses user32.dll via koffi).');
     process.exit(0);
 }
-if (!process.env.OPEN_WEBSEARCH_INTEGRATION_TESTS) {
-    console.log('SKIP: Set OPEN_WEBSEARCH_INTEGRATION_TESTS=1 to run (only kills browser processes started against the test profile).');
+if (!process.env.QSEARCH_INTEGRATION_TESTS) {
+    console.log('SKIP: Set QSEARCH_INTEGRATION_TESTS=1 to run (only kills browser processes started against the test profile).');
     process.exit(0);
 }
 
 // 隔离的测试 profile：清理时只杀使用本目录的浏览器进程，不碰用户自己打开的 Edge。
-const TEST_PROFILE_DIR = mkdtempSync(path.join(tmpdir(), 'ows-test-no-window-'));
-process.env.OPEN_WEBSEARCH_PROFILE_DIR = TEST_PROFILE_DIR;
+const TEST_PROFILE_DIR = mkdtempSync(path.join(tmpdir(), 'qsearch-test-no-window-'));
+process.env.QSEARCH_PROFILE_DIR = TEST_PROFILE_DIR;
 
 function listTestBrowserRootPids(): number[] {
     try {

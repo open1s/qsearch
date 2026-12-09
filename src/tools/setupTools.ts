@@ -12,7 +12,7 @@ import {
     validateGithubRepositoryUrl,
     validatePublicWebUrl
 } from '../core/validation/targetValidation.js';
-import { OpenWebSearchRuntime } from '../runtime/runtimeTypes.js';
+import { QSearchRuntime } from '../runtime/runtimeTypes.js';
 import { AppConfig, checkPlaywrightModeConfiguration } from '../config.js';
 export { normalizeEngineName };
 
@@ -36,7 +36,7 @@ function getToolName(envVarName: string, defaultName: string): string | null {
     return defaultName;
 }
 
-export const setupTools = (server: McpServer, runtime: OpenWebSearchRuntime): void => {
+export const setupTools = (server: McpServer, runtime: QSearchRuntime): void => {
     // Get configurable tool names from environment variables
     const searchToolName = getToolName('MCP_TOOL_SEARCH_NAME', 'search');
     const fetchLinuxDoToolName = getToolName('MCP_TOOL_FETCH_LINUXDO_NAME', 'fetchLinuxDoArticle');

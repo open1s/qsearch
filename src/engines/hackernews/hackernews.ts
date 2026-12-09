@@ -174,7 +174,7 @@ export async function searchHackerNews(query: string, limit: number): Promise<Se
         trustedStaticHost: true,
         headers: {
             Accept: 'application/json',
-            'User-Agent': 'open-websearch'
+            'User-Agent': 'qsearch'
         },
         params: {
             query,

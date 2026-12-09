@@ -1,7 +1,7 @@
 import express from 'express';
 import http from 'node:http';
 import { AppConfig, checkPlaywrightModeConfiguration, getEffectiveSearchMode } from '../../config.js';
-import { OpenWebSearchRuntime } from '../../runtime/runtimeTypes.js';
+import { QSearchRuntime } from '../../runtime/runtimeTypes.js';
 import { createErrorEnvelope, createSuccessEnvelope } from '../../cli/protocol.js';
 import { normalizeEngineName, resolveRequestedEngines, SupportedSearchEngine } from '../../core/search/searchEngines.js';
 import { validatePublicWebUrl } from '../../core/validation/targetValidation.js';
@@ -69,7 +69,7 @@ function sendError(
     res.status(statusCode).json(createErrorEnvelope(code, message, options));
 }
 
-function parseRequestedEngines(runtime: OpenWebSearchRuntime, engines: unknown): SupportedSearchEngine[] {
+function parseRequestedEngines(runtime: QSearchRuntime, engines: unknown): SupportedSearchEngine[] {
     if (engines === undefined) {
         return [runtime.config.defaultSearchEngine as SupportedSearchEngine];
     }
@@ -158,11 +158,11 @@ function parseRenderMode(value: unknown): 'request' | 'auto' | 'browser' | undef
 }
 
 export async function startLocalDaemon(
-    runtime: OpenWebSearchRuntime,
+    runtime: QSearchRuntime,
     options: LocalDaemonOptions = {}
 ): Promise<LocalDaemonHandle> {
     const host = options.host ?? DEFAULT_HOST;
-    const requestedPort = options.port ?? Number(process.env.OPEN_WEBSEARCH_DAEMON_PORT || DEFAULT_PORT);
+    const requestedPort = options.port ?? Number(process.env.QSEARCH_DAEMON_PORT || DEFAULT_PORT);
     const version = options.version ?? 'unknown';
 
     const app = express();

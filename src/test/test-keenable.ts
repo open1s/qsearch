@@ -4,7 +4,7 @@ import {
     parseKeenableSearchResponse,
     searchKeenable
 } from '../engines/keenable/index.js';
-import { createOpenWebSearchRuntime } from '../runtime/createRuntime.js';
+import { createQSearchRuntime } from '../runtime/createRuntime.js';
 
 function assert(condition: unknown, message: string): asserts condition {
     if (!condition) {
@@ -60,7 +60,7 @@ async function testSearchRequestAndMapping(): Promise<void> {
 
     assertEqual(requestedUrl, 'https://api.keenable.ai/v1/search/public', 'fixed keyless endpoint');
     assertEqual(JSON.stringify(requestedBody), JSON.stringify({ query: 'sqlite wal 中文', max_results: 2 }), 'request body');
-    assertEqual(headers['X-Keenable-Title'], 'open-websearch', 'app title header');
+    assertEqual(headers['X-Keenable-Title'], 'qsearch', 'app title header');
     assert(!('Authorization' in headers) && !('X-API-Key' in headers), 'no credential header is sent');
     assertEqual(requestedOptions?.timeout, 15000, 'request timeout');
     assertEqual(requestedOptions?.maxContentLength, 2 * 1024 * 1024, 'response size limit');
@@ -145,7 +145,7 @@ async function testDefaultRuntimeRegistration(): Promise<void> {
         results: [{ title: 'Registered engine', url: 'https://example.net/' }]
     }));
 
-    const runtime = createOpenWebSearchRuntime();
+    const runtime = createQSearchRuntime();
     const result = await runtime.services.search.execute({
         query: 'runtime registration',
         engines: ['keenable'],

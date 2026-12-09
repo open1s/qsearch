@@ -17,7 +17,7 @@ const testCases: TestCase[] = [
         shouldSucceed: true
     },
     {
-        url: 'https://github.com/Aas-ee/open-webSearch?tab=readme-ov-file',
+        url: 'https://github.com/open1s/qsearch?tab=readme-ov-file',
         description: 'GitHub URL with query parameters',
         shouldSucceed: true
     },

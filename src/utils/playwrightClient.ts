@@ -130,11 +130,11 @@ let cachedLocalBrowserSessionOptions: {
 let cleanupRegistered = false;
 let staleBrowserCleanupPerformed = false;
 const LOCAL_BROWSER_DOMAIN_METADATA_PREFIX = 'domain-session-';
-const CROSS_PROCESS_POOL_LOCK_DIR = path.join(tmpdir(), 'open-websearch-page-pool-locks');
-const CROSS_PROCESS_BROWSER_SESSION_LOCK_DIR = path.join(tmpdir(), 'open-websearch-browser-session-locks');
+const CROSS_PROCESS_POOL_LOCK_DIR = path.join(tmpdir(), 'qsearch-page-pool-locks');
+const CROSS_PROCESS_BROWSER_SESSION_LOCK_DIR = path.join(tmpdir(), 'qsearch-browser-session-locks');
 function getPersistentBrowserProfileDir(sessionMode: string): string {
-    const baseDir = process.env.OPEN_WEBSEARCH_PROFILE_DIR
-        || path.join(tmpdir(), 'open-websearch-browser-profiles');
+    const baseDir = process.env.QSEARCH_PROFILE_DIR
+        || path.join(tmpdir(), 'qsearch-browser-profiles');
     return path.join(baseDir, sessionMode);
 }
 

@@ -123,8 +123,8 @@ export async function searchKeenable(query: string, limit: number): Promise<Sear
         headers: {
             Accept: 'application/json',
             'Content-Type': 'application/json',
-            'User-Agent': 'open-websearch',
-            'X-Keenable-Title': 'open-websearch'
+            'User-Agent': 'qsearch',
+            'X-Keenable-Title': 'qsearch'
         },
         timeout: 15000,
         maxContentLength: 2 * 1024 * 1024

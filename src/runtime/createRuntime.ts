@@ -25,7 +25,7 @@ import {
     GithubReadmeFetcher,
     WebFetcher
 } from '../core/fetch/fetchServices.js';
-import { OpenWebSearchRuntime } from './runtimeTypes.js';
+import { QSearchRuntime } from './runtimeTypes.js';
 
 export type RuntimeDependencies = {
     searchExecutors?: SearchEngineExecutorMap;
@@ -36,7 +36,7 @@ export type RuntimeDependencies = {
     fetchWebContent?: WebFetcher;
 };
 
-export type CreateOpenWebSearchRuntimeOptions = {
+export type CreateQSearchRuntimeOptions = {
     config?: AppConfig;
     dependencies?: RuntimeDependencies;
 };
@@ -58,7 +58,7 @@ function createDefaultSearchExecutors(): SearchEngineExecutorMap {
     };
 }
 
-export function createOpenWebSearchRuntime(options: CreateOpenWebSearchRuntimeOptions = {}): OpenWebSearchRuntime {
+export function createQSearchRuntime(options: CreateQSearchRuntimeOptions = {}): QSearchRuntime {
     const runtimeConfig = options.config ?? config;
     const dependencies = options.dependencies ?? {};
     const searchExecutors = dependencies.searchExecutors ?? createDefaultSearchExecutors();

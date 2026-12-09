@@ -1,10 +1,10 @@
 {
-  "name": "open-websearch",
+  "name": "@open1s/qsearch",
   "version": "2.2.0",
   "description": "web search the internet",
   "type": "module",
   "bin": {
-    "open-websearch": "./build/index.js"
+    "qsearch": "./build/index.js"
   },
   "files": [
     "build"

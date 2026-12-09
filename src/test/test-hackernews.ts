@@ -4,7 +4,7 @@ import {
     parseHackerNewsSearchResponse,
     searchHackerNews
 } from '../engines/hackernews/index.js';
-import { createOpenWebSearchRuntime } from '../runtime/createRuntime.js';
+import { createQSearchRuntime } from '../runtime/createRuntime.js';
 
 function assert(condition: unknown, message: string): asserts condition {
     if (!condition) {
@@ -219,7 +219,7 @@ async function testDefaultRuntimeRegistration(): Promise<void> {
         hits: [{ objectID: '300', title: 'Registered engine' }]
     }));
 
-    const runtime = createOpenWebSearchRuntime();
+    const runtime = createQSearchRuntime();
     const result = await runtime.services.search.execute({
         query: 'runtime registration',
         engines: ['hackernews'],
