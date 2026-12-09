@@ -2,11 +2,13 @@ import { SearchResult } from '../../types.js';
 import {
     buildGoogleScholarSearchUrl,
     fetchGooglePage,
+    getGoogleResponseFinalUrl,
+    isGoogleSyncGateResponse,
     readGooglePageBody,
     GOOGLE_SCHOLAR_MAX_RESULTS
 } from '../google/googleHttp.js';
 import { parseScholarResultUrl, stripTags } from '../google/htmlText.js';
-import { runGoogleSearchWithModeFallback, searchGoogleScholarWithPlaywright } from '../google/googlePlaywright.js';
+import { resolveGoogleSyncGateHtml, runGoogleSearchWithModeFallback, searchGoogleScholarWithPlaywright } from '../google/googlePlaywright.js';
 
 const GOOGLE_SCHOLAR_DESCRIPTION_CHARACTERS = 500;
 
@@ -87,6 +89,52 @@ async function searchGoogleScholarWithHttp(query: string, limit: number): Promis
     return parseGoogleScholarHtml(html, maxResults);
 }
 
+// Google Scholar serves the plain HTTP client a JavaScript verification gate
+// (www.google.com/sgsync) instead of results, and serves the browser itself a
+// /sorry block, so neither path reaches results on its own. The request
+// reveals the gate URL, a real browser runs the gate's program, and the
+// sgst-signed URL that produces is readable by the plain HTTP client.
+// Returns undefined when there is no gate to solve, so the regular request and
+// browser paths stay in charge of every other outcome.
+async function searchGoogleScholarThroughSyncGate(query: string, limit: number): Promise<SearchResult[] | undefined> {
+    const maxResults = Math.min(limit, GOOGLE_SCHOLAR_MAX_RESULTS);
+
+    let gateUrl: string;
+    try {
+        const response = await fetchGooglePage(buildGoogleScholarSearchUrl(query, maxResults), 'Google Scholar search');
+        const body = readGooglePageBody(response, 'Google Scholar search');
+        if (!isGoogleSyncGateResponse(response, body)) {
+            return undefined;
+        }
+        gateUrl = getGoogleResponseFinalUrl(response);
+    } catch {
+        return undefined; // let the mode dispatch surface the real error
+    }
+
+    if (!gateUrl) {
+        return undefined;
+    }
+
+    const html = await resolveGoogleSyncGateHtml(gateUrl);
+    if (!html) {
+        return undefined;
+    }
+    return parseGoogleScholarHtml(html, maxResults);
+}
+
+// Browser path for Scholar: solve the verification gate first, and only fall
+// back to driving the results page directly when the gate cannot be resolved.
+async function searchGoogleScholarWithBrowser(query: string, limit: number): Promise<SearchResult[]> {
+    const gated = await searchGoogleScholarThroughSyncGate(query, limit);
+    if (gated && gated.length > 0) {
+        return gated;
+    }
+    if (gated) {
+        console.warn('Google Scholar verification gate returned no results, trying the results page directly');
+    }
+    return searchGoogleScholarWithPlaywright(query, limit);
+}
+
 export async function searchGoogleScholar(
     query: string,
     limit: number,
@@ -101,6 +149,6 @@ export async function searchGoogleScholar(
         'Google Scholar search',
         options,
         () => searchGoogleScholarWithHttp(query, normalizedLimit),
-        () => searchGoogleScholarWithPlaywright(query, normalizedLimit)
+        () => searchGoogleScholarWithBrowser(query, normalizedLimit)
     );
 }

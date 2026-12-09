@@ -1,5 +1,11 @@
 import type { AxiosResponse } from 'axios';
-import { __setGoogleHttpGetForTests } from '../engines/google/index.js';
+import {
+    __setGoogleHttpGetForTests,
+    __setGooglePlaywrightSearchForTests,
+    __setGoogleSyncGateResolverForTests,
+    getGoogleResponseFinalUrl,
+    isGoogleSyncGateResponse
+} from '../engines/google/index.js';
 import { parseGoogleScholarHtml, searchGoogleScholar } from '../engines/googlescholar/index.js';
 import { createQSearchRuntime } from '../runtime/createRuntime.js';
 import { SearchResult } from '../types.js';
@@ -173,16 +179,115 @@ async function testLiveGoogleScholarSearch(): Promise<void> {
     console.log(`✓ Google Scholar live search (${results.length} results)`);
 }
 
+// Google fronts Scholar with a JavaScript "Verifying your request" gate on
+// www.google.com/sgsync instead of results. These tests pin the detection and
+// the request -> browser -> signed-URL flow without touching the network.
+const SYNC_GATE_HTML = `<html><head><title>Verifying...</title></head><body>
+<div>Verifying your request</div></body></html>`;
+
+const SYNC_GATE_URL = 'https://www.google.com/sgsync?url=https%3A%2F%2Fscholar.google.com%2Fscholar%3Fq%3Dtest&sig=1796874947_AUjE6Y74';
+
+async function testSyncGateDetection(): Promise<void> {
+    assert(isGoogleSyncGateResponse(htmlResponse(SYNC_GATE_HTML, SYNC_GATE_URL), SYNC_GATE_HTML), 'gate detected by redirect url');
+    assert(isGoogleSyncGateResponse(htmlResponse(SYNC_GATE_HTML), SYNC_GATE_HTML), 'gate detected by body when the url is unavailable');
+    assert(!isGoogleSyncGateResponse(htmlResponse(SCHOLAR_FIXTURE), SCHOLAR_FIXTURE), 'results page is not a gate');
+    assert(!isGoogleSyncGateResponse(htmlResponse('<html><body>nothing here</body></html>'), '<html><body>nothing here</body></html>'), 'plain page is not a gate');
+    assertEqual(getGoogleResponseFinalUrl(htmlResponse(SYNC_GATE_HTML, SYNC_GATE_URL)), SYNC_GATE_URL, 'final response url exposed');
+    assertEqual(getGoogleResponseFinalUrl(htmlResponse(SYNC_GATE_HTML)), '', 'missing final response url is empty');
+
+    console.log('✓ Google Scholar sync gate detection');
+}
+
+async function testSyncGateSolvedInBrowserModes(): Promise<void> {
+    const resolvedGateUrls: string[] = [];
+    __setGoogleHttpGetForTests(async () => htmlResponse(SYNC_GATE_HTML, SYNC_GATE_URL));
+    __setGoogleSyncGateResolverForTests(async (gateUrl) => {
+        resolvedGateUrls.push(gateUrl);
+        return SCHOLAR_FIXTURE;
+    });
+    __setGooglePlaywrightSearchForTests({ scholar: async () => { throw new Error('direct browser search must not run when the gate resolves'); } });
+
+    for (const searchMode of ['auto', 'playwright'] as const) {
+        resolvedGateUrls.length = 0;
+        const results = await searchGoogleScholar('write-ahead logging', 5, { searchMode });
+        assertEqual(resolvedGateUrls.length, 1, `${searchMode} mode resolves the gate`);
+        assertEqual(resolvedGateUrls[0], SYNC_GATE_URL, `${searchMode} mode passes the gate url`);
+        assertEqual(results.length, 2, `${searchMode} mode parses the signed results page`);
+        assertEqual(results[0].engine, 'googlescholar', `${searchMode} mode engine name`);
+    }
+
+    console.log('✓ Google Scholar sync gate solved in browser modes');
+}
+
+async function testSyncGateFallbacks(): Promise<void> {
+    __setGoogleHttpGetForTests(async () => htmlResponse(SYNC_GATE_HTML, SYNC_GATE_URL));
+
+    // Gate unresolved: fall back to driving the results page directly.
+    let directBrowserCalls = 0;
+    __setGoogleSyncGateResolverForTests(async () => undefined);
+    __setGooglePlaywrightSearchForTests({
+        scholar: async () => {
+            directBrowserCalls += 1;
+            return [{ title: 'direct', url: 'https://example.org/direct', description: '', source: 'example.org', engine: 'googlescholar' }];
+        }
+    });
+    const unresolved = await searchGoogleScholar('write-ahead logging', 5);
+    assertEqual(directBrowserCalls, 1, 'unresolved gate falls back to the direct browser search');
+    assertEqual(unresolved.length, 1, 'unresolved gate returns the direct browser results');
+
+    // Gate resolved but empty: same fallback.
+    directBrowserCalls = 0;
+    __setGoogleSyncGateResolverForTests(async () => '<html><body>no results</body></html>');
+    const empty = await searchGoogleScholar('write-ahead logging', 5);
+    assertEqual(directBrowserCalls, 1, 'empty gate results fall back to the direct browser search');
+    assertEqual(empty.length, 1, 'empty gate results return the direct browser results');
+
+    // No gate at all: the resolver must stay out of the way.
+    let resolverCalls = 0;
+    __setGoogleSyncGateResolverForTests(async () => {
+        resolverCalls += 1;
+        return SCHOLAR_FIXTURE;
+    });
+    __setGoogleHttpGetForTests(async () => htmlResponse(SCHOLAR_FIXTURE));
+    const plain = await searchGoogleScholar('write-ahead logging', 5);
+    assertEqual(resolverCalls, 0, 'ungated responses never reach the gate resolver');
+    assertEqual(plain.length, 2, 'ungated responses parse normally');
+
+    console.log('✓ Google Scholar sync gate fallbacks');
+}
+
+async function testSyncGateSkippedInRequestMode(): Promise<void> {
+    let resolverCalls = 0;
+    __setGoogleHttpGetForTests(async () => htmlResponse(SYNC_GATE_HTML, SYNC_GATE_URL));
+    __setGoogleSyncGateResolverForTests(async () => {
+        resolverCalls += 1;
+        return SCHOLAR_FIXTURE;
+    });
+
+    // 'request' means no browser at all, so the gate is left unsolved.
+    const results = await searchGoogleScholar('write-ahead logging', 5, { searchMode: 'request' });
+    assertEqual(resolverCalls, 0, 'request mode never launches a browser for the gate');
+    assertEqual(results.length, 0, 'request mode returns nothing behind the gate');
+
+    console.log('✓ Google Scholar sync gate skipped in request mode');
+}
+
 async function main(): Promise<void> {
     try {
         await testSearchRequestAndMapping();
         await testCaptchaDetection();
         await testLimitClampAndEmptyInputs();
+        await testSyncGateDetection();
+        await testSyncGateSolvedInBrowserModes();
+        await testSyncGateFallbacks();
+        await testSyncGateSkippedInRequestMode();
         await testDefaultRuntimeRegistration();
         await testLiveGoogleScholarSearch();
         console.log('\nGoogle Scholar tests passed.');
     } finally {
         __setGoogleHttpGetForTests();
+        __setGoogleSyncGateResolverForTests();
+        __setGooglePlaywrightSearchForTests();
     }
 }
 

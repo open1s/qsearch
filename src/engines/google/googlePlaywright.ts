@@ -33,6 +33,7 @@ import { parseGoogleResultUrl, parseScholarResultUrl } from './htmlText.js';
 // cannot coexist with a different global proxy in one process.
 
 export type GooglePlaywrightSearch = (query: string, limit: number) => Promise<SearchResult[]>;
+export type GoogleSyncGateResolver = (gateUrl: string) => Promise<string | undefined>;
 
 type RawPlaywrightResult = {
     title: string;
@@ -250,6 +251,35 @@ async function resolveGoogleGotoRedirects(context: GooglePlaywrightContext, rawR
     }
 }
 
+type GoogleBrowserSession = {
+    browser: GooglePlaywrightBrowser;
+    context: GooglePlaywrightContext;
+    page: GooglePlaywrightPage;
+};
+
+// Shared browser bootstrap for both the results search and the verification
+// gate solver: same binary, proxy, stealth patch and consent cookie.
+async function openGoogleBrowserSession(playwright: PlaywrightModule): Promise<GoogleBrowserSession> {
+    const executablePath = resolveBrowserExecutablePath(playwright);
+    if (!executablePath) {
+        throw asBrowserUnavailableError(new Error(
+            'No usable browser binary was found for the Google Playwright fallback: PLAYWRIGHT_EXECUTABLE_PATH is unset, the Playwright client has no installed bundled browser, and no system Chrome/Edge was detected.'
+        ));
+    }
+
+    const browser = await launchGoogleBrowser(playwright, executablePath);
+    try {
+        const context = await browser.newContext(GOOGLE_BROWSER_CONTEXT_OPTIONS);
+        await context.addCookies([GOOGLE_CONSENT_COOKIE]);
+        const page = await context.newPage();
+        await page.addInitScript(GOOGLE_STEALTH_INIT_SCRIPT);
+        return { browser, context, page };
+    } catch (error) {
+        await browser.close().catch(() => undefined);
+        throw error;
+    }
+}
+
 async function launchGoogleBrowser(playwright: PlaywrightModule, executablePath: string): Promise<GooglePlaywrightBrowser> {
     const launchOptions = {
         executablePath,
@@ -329,21 +359,9 @@ async function runPlaywrightSearch(
         ));
     }
 
-    const executablePath = resolveBrowserExecutablePath(playwright);
-    if (!executablePath) {
-        throw asBrowserUnavailableError(new Error(
-            'No usable browser binary was found for the Google Playwright fallback: PLAYWRIGHT_EXECUTABLE_PATH is unset, the Playwright client has no installed bundled browser, and no system Chrome/Edge was detected.'
-        ));
-    }
-
-    const browser = await launchGoogleBrowser(playwright, executablePath);
+    const { browser, context, page } = await openGoogleBrowserSession(playwright);
 
     try {
-        const context = await browser.newContext(GOOGLE_BROWSER_CONTEXT_OPTIONS);
-        await context.addCookies([GOOGLE_CONSENT_COOKIE]);
-        const page = await context.newPage();
-        await page.addInitScript(GOOGLE_STEALTH_INIT_SCRIPT);
-
         await page.goto(searchUrl, {
             waitUntil: 'domcontentloaded',
             timeout: Math.max(config.playwrightNavigationTimeoutMs, 30000)
@@ -379,6 +397,64 @@ async function runPlaywrightSearch(
             }
         }
         return results;
+    } finally {
+        await browser.close().catch(() => undefined);
+    }
+}
+
+const GOOGLE_SYNC_GATE_SIGNED_URL_PATTERN = /[?&]sgst=/;
+const GOOGLE_SYNC_GATE_TIMEOUT_MS = 25000;
+
+// Google Scholar's sgsync gate is a plain HTML page whose obfuscated inline
+// program redirects the browser to a sgst-signed results URL. A real browser
+// runs that program; the signed URL it lands on is then readable by the plain
+// HTTP client, which is how Scholar results are reached from an IP Google does
+// not trust. The browser itself cannot load the signed URL (Scholar answers it
+// with /sorry), so the HTML is fetched through the browser's request context,
+// which carries the cookie the gate has just set.
+export async function runGoogleSyncGateResolver(gateUrl: string): Promise<string | undefined> {
+    const playwright = await loadPlaywrightClient();
+    if (!playwright) {
+        throw asBrowserUnavailableError(new Error(
+            'Playwright client is not available. Install `playwright`/`playwright-core` manually or configure PLAYWRIGHT_MODULE_PATH.'
+        ));
+    }
+
+    const { browser, context, page } = await openGoogleBrowserSession(playwright);
+    try {
+        let signedUrl = '';
+        page.on('response', (response: { url: () => string }) => {
+            const url = response.url();
+            if (!signedUrl && GOOGLE_SYNC_GATE_SIGNED_URL_PATTERN.test(url)) {
+                signedUrl = url;
+            }
+        });
+
+        await page.goto(gateUrl, {
+            waitUntil: 'domcontentloaded',
+            timeout: Math.max(config.playwrightNavigationTimeoutMs, 30000)
+        });
+
+        const deadline = Date.now() + GOOGLE_SYNC_GATE_TIMEOUT_MS;
+        while (!signedUrl && Date.now() < deadline) {
+            if (SORRY_URL_PATTERN.test(page.url())) {
+                return undefined; // the gate escalated to a hard block
+            }
+            await new Promise((resolve) => setTimeout(resolve, 250));
+        }
+
+        if (!signedUrl) {
+            return undefined;
+        }
+
+        const response = await context.request.get(signedUrl, {
+            maxRedirects: 5,
+            timeout: GOOGLE_SYNC_GATE_TIMEOUT_MS
+        });
+        if (SORRY_URL_PATTERN.test(response.url())) {
+            return undefined;
+        }
+        return (await response.text()) || undefined;
     } finally {
         await browser.close().catch(() => undefined);
     }
@@ -434,6 +510,11 @@ async function runGoogleScholarPlaywrightSearch(query: string, limit: number): P
 
 let googleWebPlaywrightSearch: GooglePlaywrightSearch = runGoogleWebPlaywrightSearch;
 let googleScholarPlaywrightSearch: GooglePlaywrightSearch = runGoogleScholarPlaywrightSearch;
+let googleSyncGateResolver: GoogleSyncGateResolver = runGoogleSyncGateResolver;
+
+export function resolveGoogleSyncGateHtml(gateUrl: string): Promise<string | undefined> {
+    return googleSyncGateResolver(gateUrl);
+}
 
 export function searchGoogleWithPlaywright(query: string, limit: number): Promise<SearchResult[]> {
     return googleWebPlaywrightSearch(query, limit);
@@ -446,6 +527,10 @@ export function searchGoogleScholarWithPlaywright(query: string, limit: number):
 export function __setGooglePlaywrightSearchForTests(impl?: { web?: GooglePlaywrightSearch; scholar?: GooglePlaywrightSearch }): void {
     googleWebPlaywrightSearch = impl?.web ?? runGoogleWebPlaywrightSearch;
     googleScholarPlaywrightSearch = impl?.scholar ?? runGoogleScholarPlaywrightSearch;
+}
+
+export function __setGoogleSyncGateResolverForTests(impl?: GoogleSyncGateResolver): void {
+    googleSyncGateResolver = impl ?? runGoogleSyncGateResolver;
 }
 
 // Shared mode dispatch for both Google engines, mirroring the Bing engine:

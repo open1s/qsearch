@@ -91,6 +91,23 @@ function finalResponseUrl(response: AxiosResponse): string {
     return request?.res?.responseUrl ?? '';
 }
 
+export function getGoogleResponseFinalUrl(response: AxiosResponse): string {
+    return finalResponseUrl(response);
+}
+
+// Google Scholar answers plain HTTP clients with a JavaScript gate hosted on
+// www.google.com/sgsync ("Verifying your request") instead of results. The page
+// runs an obfuscated program that redirects to a sgst-signed results URL; no
+// header tuning passes it, so the caller has to run it in a real browser (see
+// resolveGoogleSyncGateHtml in googlePlaywright.ts).
+const GOOGLE_SYNC_GATE_URL_PATTERN = /\/\/www\.google\.com\/sgsync\b/;
+const GOOGLE_SYNC_GATE_BODY_PATTERN = /verifying your request|please wait while we verify/i;
+
+export function isGoogleSyncGateResponse(response: AxiosResponse, body: string): boolean {
+    return GOOGLE_SYNC_GATE_URL_PATTERN.test(finalResponseUrl(response))
+        || GOOGLE_SYNC_GATE_BODY_PATTERN.test(body);
+}
+
 // Shared GET for both Google engines: browser-like headers, the Google-specific
 // proxy, and captcha/sorry detection so callers surface a clear engine error
 // instead of parsing a block page.
