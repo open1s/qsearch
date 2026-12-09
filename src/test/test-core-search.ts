@@ -49,6 +49,9 @@ function testNormalizeEngineName(): void {
     assertEqual(normalizeEngineName('Hacker News'), 'hackernews', 'normalizes Hacker News alias');
     assertEqual(normalizeEngineName('hn'), 'hackernews', 'normalizes HN alias');
     assertEqual(normalizeEngineName('Keenable'), 'keenable', 'normalizes Keenable');
+    assertEqual(normalizeEngineName('Google'), 'google', 'normalizes Google');
+    assertEqual(normalizeEngineName('google-scholar'), 'googlescholar', 'normalizes google-scholar alias');
+    assertEqual(normalizeEngineName('Scholar'), 'googlescholar', 'normalizes Scholar alias');
     assertEqualArray([...SUPPORTED_SEARCH_ENGINES], [
         'baidu',
         'bing',
@@ -61,7 +64,9 @@ function testNormalizeEngineName(): void {
         'startpage',
         'sogou',
         'hackernews',
-        'keenable'
+        'keenable',
+        'google',
+        'googlescholar'
     ], 'supported engines list');
     console.log('✅ normalizeEngineName and supported engines');
 }

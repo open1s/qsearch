@@ -17,6 +17,9 @@ type BuildAxiosRequestOptions = {
     maxContentLength?: number;
     maxRedirects?: number;
     params?: unknown;
+    // Per-request proxy override (e.g. the Google engines' dedicated proxy).
+    // Takes precedence over the global USE_PROXY/PROXY_URL configuration.
+    proxyUrl?: string;
     responseType?: ResponseType;
     timeout?: number;
     tlsMaxVersion?: https.AgentOptions['maxVersion'];
@@ -115,6 +118,7 @@ export function buildAxiosRequestOptions(options: BuildAxiosRequestOptions = {})
         maxContentLength,
         maxRedirects,
         params,
+        proxyUrl,
         responseType,
         timeout,
         tlsMaxVersion,
@@ -165,7 +169,7 @@ export function buildAxiosRequestOptions(options: BuildAxiosRequestOptions = {})
         }
     };
 
-    const effectiveProxyUrl = getProxyUrl();
+    const effectiveProxyUrl = proxyUrl ? encodeURI(proxyUrl) : getProxyUrl();
     if (effectiveProxyUrl) {
         const proxyAgent = getProxyAgent(effectiveProxyUrl, allowInsecureTls);
         requestOptions.httpAgent = proxyAgent;

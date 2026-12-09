@@ -13,7 +13,9 @@ const SUPPORTED_ENGINES = [
     'startpage',
     'sogou',
     'hackernews',
-    'keenable'
+    'keenable',
+    'google',
+    'googlescholar'
 ] as const;
 
 const engineSchema = z.array(
@@ -47,11 +49,15 @@ const successCases: SuccessCase[] = [
     { input: ['Hacker News'], expected: ['hackernews'] },
     { input: ['hacker-news'], expected: ['hackernews'] },
     { input: ['hn'], expected: ['hackernews'] },
-    { input: ['Keenable'], expected: ['keenable'] }
+    { input: ['Keenable'], expected: ['keenable'] },
+    { input: ['Google'], expected: ['google'] },
+    { input: ['google-scholar'], expected: ['googlescholar'] },
+    { input: ['Google Scholar'], expected: ['googlescholar'] },
+    { input: ['Scholar'], expected: ['googlescholar'] }
 ];
 
 const failureCases: FailureCase[] = [
-    { input: ['Google'], reason: 'unsupported engine should fail' },
+    { input: ['AskJeeves'], reason: 'unsupported engine should fail' },
     { input: [''], reason: 'empty engine should fail' }
 ];
 

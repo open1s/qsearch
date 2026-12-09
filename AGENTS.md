@@ -90,3 +90,15 @@ This workspace is **jj-colocated** (`.jj` + `.git` share the working copy). Pref
 - URL validation blocks private/loopback/local-network targets for `fetch-web` and the daemon fetch endpoints; tests rely on this (e.g. `http://localhost:3000/secret` must fail with `validation_failed`).
 - Playwright is optional at runtime: `SEARCH_MODE=auto` silently degrades to request-only when no browser is available; forced `playwright` surfaces `browser_unavailable` instead. Preserve this behavior in changes to config or the playwright client.
 - Engine HTTP headers include the brand string `'qsearch'` (`User-Agent`, `X-Keenable-Title`); `test-keenable` asserts it.
+
+## Google engines (google, googlescholar)
+
+Both engines follow the Bing pattern — HTTP request first, Playwright fallback when blocked/empty (`SEARCH_MODE=auto`) — with their own proxy (`QSEARCH_GOOGLE_PROXY_URL` / `GOOGLE_PROXY_URL` / `http_proxy`) and a dedicated ephemeral browser (the shared pool bakes in the global proxy).
+
+Live-verified constraints (2025-12; re-verify before "simplifying"):
+
+- **The Google browser must run headed.** Google's bot scoring flags headless Chrome regardless of stealth patches — every headless probe lands on `/sorry/` (reCAPTCHA Enterprise), while the same binary headed through the same proxy auto-passes. `src/engines/google/googlePlaywright.ts` therefore defaults to headed (`QSEARCH_GOOGLE_HEADLESS=true` forces headless; display-less machines fall back to headless on launch failure). Do not "fix" this back to `config.playwrightHeadless`.
+- **Do not hardcode a User-Agent** in the Google context: Google cross-checks the UA header against `navigator.userAgentData` brands; a stale override is a bot signal.
+- **Result links come wrapped in encrypted `/goto?url=…` redirects** (the old plaintext `/url?q=` is gone). `resolveGoogleGotoRedirects` unwraps them with `maxRedirects: 0` fetches that must carry click-context headers (Referer + `Sec-Fetch-*`); without them the endpoint serves a JS interstitial with no recoverable target. Unresolvable links are dropped.
+- **`page.evaluate` with a script string does not auto-invoke** the function it evaluates to — the extract scripts are called as `(${script})()`. Passing the bare string returns `undefined` and zero results, silently.
+- **scholar.google.com is stricter than www.google.com**: it hard-blocks (no captcha to pass) IPs it dislikes, and its block page exposes proxy exit instability (`IP … ≠ …`). If scholar returns `captcha/sorry page` errors while web works, the proxy's exit nodes are burned for scholar — switching proxy node is the fix, not code.

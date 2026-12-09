@@ -10,7 +10,9 @@ export const SUPPORTED_SEARCH_ENGINES = [
     'startpage',
     'sogou',
     'hackernews',
-    'keenable'
+    'keenable',
+    'google',
+    'googlescholar'
 ] as const;
 
 export type SupportedSearchEngine = typeof SUPPORTED_SEARCH_ENGINES[number];
@@ -47,6 +49,11 @@ export function normalizeEngineName(engine: string): string {
             return 'hackernews';
         case 'keenable':
             return 'keenable';
+        case 'google':
+            return 'google';
+        case 'googlescholar':
+        case 'scholar':
+            return 'googlescholar';
         default:
             return cleaned;
     }
