@@ -724,57 +724,70 @@ Since this tool works by scraping multi-engine search results, please note the f
 
 Welcome to submit issue reports and feature improvement suggestions!
 
-### Contributor Guide
+### Publishing a Release
 
-If you want to fork this repository and publish your own Docker image, you need to make the following configurations:
+Releases are produced by `.github/workflows/publish.yml`, which runs on a `v*` tag push and
+can be re-run manually for an existing tag (Actions → Publish → Run workflow):
 
-#### GitHub Secrets Configuration
+1. **Verify**: install, build, fail unless the tag equals the `package.json` version, pack the
+   npm tarball and run the test suite.
+2. **npm**: publish to npmjs.com with [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers).
+   The runner exchanges a GitHub OIDC token for a short-lived publish token, so no `NPM_TOKEN`
+   secret is stored anywhere, and npm records a provenance attestation automatically.
+3. **Docker**: push the multi-arch image (`linux/amd64`, `linux/arm64`) to GitHub Container
+   Registry. npm publishes to `https://registry.npmjs.org` only; no other registry is used.
+4. **Release**: create the GitHub Release and attach the packed npm tarball.
 
-To enable automatic Docker image building and publishing, please add the following secrets in your GitHub repository settings (Settings → Secrets and variables → Actions):
+#### npm Trusted Publisher setup (one time)
 
-**Required Secrets:**
-- `GITHUB_TOKEN`: Automatically provided by GitHub (no setup needed)
+Trusted publishers are configured on a package that already exists, so the first version is
+published once by hand:
 
-**Optional Secrets (for Alibaba Cloud ACR):**
-- `ACR_REGISTRY`: Your Alibaba Cloud Container Registry URL (e.g., `registry.cn-hangzhou.aliyuncs.com`)
-- `ACR_USERNAME`: Your Alibaba Cloud ACR username
-- `ACR_PASSWORD`: Your Alibaba Cloud ACR password
-- `ACR_IMAGE_NAME`: Your image name in ACR (e.g., `your-namespace/qsearch`)
+```bash
+npm login
+npm publish --access public   # package.json sets publishConfig.access = public
+```
 
-#### CI/CD Workflow
+Then open `npmjs.com → @open1s/qsearch → Settings → Trusted Publisher → GitHub Actions` and set:
 
-The repository includes a GitHub Actions workflow (`.github/workflows/docker.yml`) that automatically:
+- Organization or user: `open1s`
+- Repository: `qsearch`
+- Workflow filename: `publish.yml`
+- Environment: leave empty (this workflow declares no environment)
 
-1. **Trigger Conditions**:
-    - Push to `main` branch
-    - Push version tags (`v*`)
-    - Manual workflow trigger
+After that a tag push publishes without any secret:
 
-2. **Build and Push to**:
-    - GitHub Container Registry (ghcr.io) - always enabled
-    - Alibaba Cloud Container Registry - only enabled when ACR secrets are configured
+```bash
+npm version patch            # or edit package.json and commit
+git push origin main --follow-tags
+```
 
-3. **Image Tags**:
-    - `ghcr.io/your-username/qsearch:latest`
-    - `your-acr-address/your-image-name:latest` (if ACR is configured)
+The workflow installs npm `>= 11.5.1` on Node 24 to run the publish; the version check step
+skips publishing when that version is already on the registry, so re-runs are safe.
 
-#### Fork and Publish Steps:
+#### Container registry
+
+`GITHUB_TOKEN` is provided by GitHub, so GitHub Container Registry needs no secret configuration.
+No other registry is targeted — the npm package goes to `https://registry.npmjs.org` and the
+image goes to `ghcr.io`:
+
+- `ghcr.io/open1s/qsearch:latest` and `ghcr.io/open1s/qsearch:vX.Y.Z`
+
+#### Fork and Publish Steps
 
 1. **Fork the repository** to your GitHub account
-2. **Configure secrets** (if you need ACR publishing):
-    - Go to Settings → Secrets and variables → Actions in your forked repository
-    - Add the ACR-related secrets listed above
-3. **Push changes** to the `main` branch or create version tags
-4. **GitHub Actions will automatically build and push** your Docker image
-5. **Use your image**, update the Docker command:
+2. **Change `package.json`** `name`/`repository` to your own scope if you publish your own copy,
+   and set your own trusted publisher on npmjs.com
+3. **Create a version tag** and push it: the workflow builds, publishes and creates the release
+4. **Use your image**, update the Docker command:
    ```bash
    docker run -d --name qsearch -p 3000:3000 -e ENABLE_CORS=true -e CORS_ORIGIN=* ghcr.io/your-username/qsearch:latest
    ```
 
 #### Notes:
-- If you don't configure ACR secrets, the workflow will only publish to GitHub Container Registry
-- Make sure your GitHub repository has Actions enabled
-- The workflow will use your GitHub username (converted to lowercase) as the GHCR image name
+- Make sure your GitHub repository has Actions enabled and that Actions may create releases
+  (`permissions: contents: write` is granted per job in the workflow)
+- The workflow uses the repository owner (lowercased) as the GHCR image name
 
 <div align="center">
 

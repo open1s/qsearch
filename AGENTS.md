@@ -83,6 +83,14 @@ This repo was mechanically renamed from open-websearch. When editing:
 
 This workspace is **jj-colocated** (`.jj` + `.git` share the working copy). Prefer `jj` commands (`jj st`, `jj log`, `jj describe`, `jj git push`). Do **not** `git commit --amend` here: jj tracks change-ids, and a git-side amend duplicates the change-id and leaves the repo divergent (fix with `jj abandon` of the stale duplicate). Push with `jj git push`, which moves the `main` bookmark.
 
+## Release
+
+Publishing is handled by `.github/workflows/publish.yml` (tag push `v*`, or manual run for an existing tag). Four jobs: `verify` (tag must equal `package.json` version, build, chromium for the browser tests, `npm test`, pack tarball), `npm` (publish to npmjs.com), `docker` (multi-arch image to `ghcr.io`), `release` (GitHub Release + tarball asset).
+
+- npm publishes with **Trusted Publishing** (GitHub OIDC, `permissions: id-token: write`, npm `>= 11.5.1` on Node 24). Do not reintroduce an `NPM_TOKEN` / `NODE_AUTH_TOKEN` secret or a `registry-url` `.npmrc` token placeholder.
+- Only `https://registry.npmjs.org` and `ghcr.io` are targeted; no Aliyun ACR / mirror publishing. `package.json` carries `publishConfig.access: "public"` and the `repository` field provenance needs.
+- The trusted publisher is configured on npmjs.com (org `open1s`, repo `qsearch`, workflow `publish.yml`, no environment), so the first publish of a brand-new version must be done once by hand before tags publish unattended.
+
 ## Gotchas
 
 - `build/` is generated; if behavior looks stale, rebuild before debugging.

@@ -819,57 +819,65 @@ use_mcp_tool({
 
 欢迎提交问题报告和功能改进建议！
 
-### 贡献者指南
+### 发布 Release
 
-如果您想要fork本仓库并发布自己的Docker镜像，需要进行以下配置：
+发布由 `.github/workflows/publish.yml` 完成：推送 `v*` 标签时自动运行，也可以在
+Actions → Publish → Run workflow 中为已存在的标签手动重跑：
 
-#### GitHub Secrets配置
+1. **校验**：安装依赖、编译，检查标签与 `package.json` 版本是否一致，打包 npm tarball 并运行测试
+2. **npm**：使用 [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers)（可信发布）发布到 npmjs.com。
+   运行器用 GitHub OIDC 令牌换取一次性发布令牌，因此不需要保存任何 `NPM_TOKEN` 密钥，
+   npm 同时自动生成 provenance 来源证明
+3. **Docker**：推送多架构镜像（`linux/amd64`、`linux/arm64`）到 GitHub Container Registry。
+   npm 只发布到 `https://registry.npmjs.org`，不使用任何其他仓库
+4. **Release**：创建 GitHub Release，并把 npm tarball 作为附件上传
 
-要启用自动Docker镜像构建和发布功能，请在您的GitHub仓库设置中添加以下secrets（Settings → Secrets and variables → Actions）：
+#### npm 可信发布配置（一次性）
 
-**必需的Secrets:**
-- `GITHUB_TOKEN`: GitHub自动提供（无需设置）
+可信发布需要在已存在的包上配置，所以第一个版本先手动发布一次：
 
-**可选的Secrets（用于阿里云ACR）:**
-- `ACR_REGISTRY`: 您的阿里云容器镜像服务URL（例如：`registry.cn-hangzhou.aliyuncs.com`）
-- `ACR_USERNAME`: 您的阿里云ACR用户名
-- `ACR_PASSWORD`: 您的阿里云ACR密码
-- `ACR_IMAGE_NAME`: 您在ACR中的镜像名称（例如：`your-namespace/qsearch`）
+```bash
+npm login
+npm publish --access public   # package.json 中已设置 publishConfig.access = public
+```
 
-#### CI/CD工作流程
+然后打开 `npmjs.com → @open1s/qsearch → Settings → Trusted Publisher → GitHub Actions`，填写：
 
-仓库包含一个GitHub Actions工作流程（`.github/workflows/docker.yml`），会自动：
+- Organization or user：`open1s`
+- Repository：`qsearch`
+- Workflow filename：`publish.yml`
+- Environment：留空（本工作流未声明 environment）
 
-1. **触发条件**：
-    - 推送到`main`分支
-    - 推送版本标签（`v*`）
-    - 手动触发workflow
+之后推标签即可自动发布，无需任何密钥：
 
-2. **构建并推送到**：
-    - GitHub Container Registry (ghcr.io) - 始终启用
-    - 阿里云容器镜像服务 - 仅在配置ACR secrets时启用
+```bash
+npm version patch            # 或手动修改 package.json 并提交
+git push origin main --follow-tags
+```
 
-3. **镜像标签**：
-    - `ghcr.io/您的用户名/qsearch:latest`
-    - `您的ACR地址/您的镜像名:latest`（如果配置了ACR）
+工作流在 Node 24 上安装 npm `>= 11.5.1`（首个支持可信发布的版本）执行发布；
+若该版本已存在于 registry，检查步骤会跳过发布，因此重复运行是安全的。
 
-#### Fork和发布步骤：
+#### 容器镜像仓库
 
-1. **Fork仓库**到您的GitHub账户
-2. **配置secrets**（如果需要ACR发布）：
-    - 进入您fork的仓库的Settings → Secrets and variables → Actions
-    - 添加上面列出的ACR相关secrets
-3. **推送更改**到`main`分支或创建版本标签
-4. **GitHub Actions将自动构建并推送**您的Docker镜像
-5. **使用您的镜像**，更新Docker命令：
+`GITHUB_TOKEN` 由 GitHub 自动提供，GitHub Container Registry 无需配置任何密钥。
+不使用其他镜像仓库 —— npm 包发布到 `https://registry.npmjs.org`，镜像推送到 `ghcr.io`：
+
+- `ghcr.io/open1s/qsearch:latest` 和 `ghcr.io/open1s/qsearch:vX.Y.Z`
+
+#### Fork 和发布步骤
+
+1. **Fork 仓库**到您的 GitHub 账户
+2. **修改 `package.json`** 的 `name` / `repository` 为您自己的 scope，并在 npmjs.com 上配置可信发布
+3. **创建版本标签并推送**：工作流会自动构建、发布并创建 Release
+4. **使用您的镜像**，更新 Docker 命令：
    ```bash
    docker run -d --name qsearch -p 3000:3000 -e ENABLE_CORS=true -e CORS_ORIGIN=* ghcr.io/您的用户名/qsearch:latest
    ```
 
 #### 注意事项：
-- 如果您不配置ACR secrets，工作流程将只发布到GitHub Container Registry
-- 确保您的GitHub仓库已启用Actions功能
-- 工作流程会使用您的GitHub用户名（转换为小写）作为GHCR镜像名称
+- 确保 GitHub 仓库已启用 Actions，并允许 Actions 创建 Release（工作流已按 job 声明 `permissions: contents: write`）
+- 工作流程使用仓库所有者（转为小写）作为 GHCR 镜像名称
 
 <div align="center">
 

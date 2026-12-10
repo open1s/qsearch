@@ -2,7 +2,29 @@
   "name": "@open1s/qsearch",
   "version": "2.2.0",
   "description": "web search the internet",
+  "license": "Apache-2.0",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/open1s/qsearch.git"
+  },
+  "homepage": "https://github.com/open1s/qsearch#readme",
+  "bugs": {
+    "url": "https://github.com/open1s/qsearch/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "web-search",
+    "search",
+    "cli"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "bin": {
     "qsearch": "./build/index.js"
   },
@@ -11,6 +33,7 @@
   ],
   "scripts": {
     "build": "tsc && node -e \"require('fs').chmodSync('build/index.js', '755')\"",
+    "prepublishOnly": "npm run build",
     "watch": "tsc --watch",
     "inspector": "npx @modelcontextprotocol/inspector build/index.js",
     "start": "node build/index.js",

@@ -2,7 +2,6 @@ version: "3.8"
 
 services:
   qsearch:
-#    image: registry.cn-hangzhou.aliyuncs.com/open1s/qsearch:latest # 国内
     image: ghcr.io/open1s/qsearch:latest
     container_name: qsearch
     working_dir: /app
