@@ -100,6 +100,8 @@ jobs:
 
       - name: Pack the npm tarball
         run: |
+          # npm pack --pack-destination does not create the directory itself.
+          mkdir -p dist
           npm pack --pack-destination dist
           TARBALL="$(ls dist/*.tgz)"
           echo "packed $TARBALL ($(du -h "$TARBALL" | cut -f1))"

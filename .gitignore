@@ -7,3 +7,4 @@ build/
 .github/prompts
 release
 .scratch/
+dist/
