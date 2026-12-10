@@ -838,15 +838,27 @@ Actions → Publish → Run workflow 中为已存在的标签手动重跑：
 
 ```bash
 npm login
+npm ci && npm run build
 npm publish --access public   # package.json 中已设置 publishConfig.access = public
 ```
 
-然后打开 `npmjs.com → @open1s/qsearch → Settings → Trusted Publisher → GitHub Actions`，填写：
+然后把这个工作流注册为该包的可信发布方 —— 打开
+`npmjs.com → @open1s/qsearch → Settings → Trusted Publisher → GitHub Actions`，填写：
 
 - Organization or user：`open1s`
 - Repository：`qsearch`
 - Workflow filename：`publish.yml`
 - Environment：留空（本工作流未声明 environment）
+- Allowed actions：勾选 **npm publish**（2026-09-03 之后创建的可信发布方默认只允许 staged publish）
+
+也可以在终端用 npm 11.12+ 直接登记：
+
+```bash
+npm trust github @open1s/qsearch --file publish.yml --repo open1s/qsearch
+```
+
+在包还没有发布到 npmjs.com 之前，npm 任务会把这些步骤写进 job summary 并停下来，
+而不是抛出 `ENEEDAUTH` 认证错误。
 
 之后推标签即可自动发布，无需任何密钥：
 
@@ -855,7 +867,7 @@ npm version patch            # 或手动修改 package.json 并提交
 git push origin main --follow-tags
 ```
 
-工作流在 Node 24 上安装 npm `>= 11.5.1`（首个支持可信发布的版本）执行发布；
+工作流在 Node 24 上安装 npm 11（可信发布需要 `>= 11.5.1`）执行发布；
 若该版本已存在于 registry，检查步骤会跳过发布，因此重复运行是安全的。
 
 #### 容器镜像仓库

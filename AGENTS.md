@@ -89,7 +89,7 @@ Publishing is handled by `.github/workflows/publish.yml` (tag push `v*`, or manu
 
 - npm publishes with **Trusted Publishing** (GitHub OIDC, `permissions: id-token: write`, npm `>= 11.5.1` on Node 24). Do not reintroduce an `NPM_TOKEN` / `NODE_AUTH_TOKEN` secret or a `registry-url` `.npmrc` token placeholder.
 - Only `https://registry.npmjs.org` and `ghcr.io` are targeted; no Aliyun ACR / mirror publishing. `package.json` carries `publishConfig.access: "public"` and the `repository` field provenance needs.
-- The trusted publisher is configured on npmjs.com (org `open1s`, repo `qsearch`, workflow `publish.yml`, no environment), so the first publish of a brand-new version must be done once by hand before tags publish unattended.
+- The trusted publisher is configured on npmjs.com (org `open1s`, repo `qsearch`, workflow `publish.yml`, no environment, **npm publish allowed** — publishers created after 2026-09-03 permit staged publishes only by default) or with `npm trust github @open1s/qsearch --file publish.yml --repo open1s/qsearch`. It needs an existing package, so the first version is published once by hand; the `npm` job stops with those steps in its job summary while the package is absent (npm reports the OIDC refusal as `ENEEDAUTH`, not as a missing publisher).
 
 ## Gotchas
 

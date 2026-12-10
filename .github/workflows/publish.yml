@@ -10,13 +10,20 @@ name: Publish
 #   release - create the GitHub Release and attach the npm tarball
 #
 # npm Trusted Publishing setup (no NPM_TOKEN secret involved):
-#   - trusted publishing is configured on an existing package page, so the very first
-#     version has to be published once by hand (npm login && npm publish --access public);
-#   - then open npmjs.com -> @open1s/qsearch -> Settings -> Trusted Publisher ->
-#     GitHub Actions and set: organization open1s, repository qsearch, workflow
-#     publish.yml (leave the environment field empty, this workflow declares none);
+#   - a trusted publisher hangs off a package that already exists, so the first
+#     version has to be published once by hand:
+#       npm login && npm ci && npm run build && npm publish --access public
+#   - then register this workflow as its trusted publisher, either on
+#     npmjs.com -> @open1s/qsearch -> Settings -> Trusted Publisher -> GitHub
+#     Actions (organization open1s, repository qsearch, workflow publish.yml,
+#     environment empty) or from a terminal with:
+#       npm trust github @open1s/qsearch --file publish.yml --repo open1s/qsearch
+#   - the publisher must be allowed to run `npm publish` directly: publishers
+#     created after 2026-09-03 default to staged publishes only;
 #   - afterwards every tag push publishes with a short-lived OIDC token and npm
-#     records a provenance attestation automatically.
+#     records a provenance attestation automatically;
+#   - when the package is not on npmjs.com yet the npm job stops with these
+#     steps in the job summary instead of failing on ENEEDAUTH.
 #
 # The only registry involved is https://registry.npmjs.org (pinned on every npm command)
 # and GitHub Container Registry for the image. No other registry is configured.
@@ -63,12 +70,12 @@ jobs:
           fi
 
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: ${{ github.event.inputs.release_tag || github.ref }}
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -114,7 +121,7 @@ jobs:
             || { echo "::error::$TARBALL does not contain package.json"; exit 1; }
 
       - name: Upload the npm tarball
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: npm-tarball
           path: dist/*.tgz
@@ -134,25 +141,57 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: ${{ needs.verify.outputs.tag }}
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
 
+      # Trusted publishing needs npm >= 11.5.1: that is the version whose OIDC
+      # client exchanges this workflow's identity for registry access. Pin a
+      # current npm 11 before anything publishes.
       - name: Install an npm that supports trusted publishing
         run: |
-          npm install --global npm@^11.5.1
+          npm install --global npm@11
           npm --version
 
       - name: Install dependencies and build
         run: |
           npm ci
           npm run build
+
+      # The trusted publisher lives on the package's settings page on
+      # npmjs.com, so a package that does not exist yet cannot be published
+      # this way: npm refuses the token exchange with ENEEDAUTH. Fail here
+      # with the recovery steps instead of a bare auth error.
+      - name: Require the package to exist on npmjs.com
+        run: |
+          PKG="$(node -p "require('./package.json').name")"
+          if npm view "$PKG" version --registry "$NPM_REGISTRY" >/dev/null 2>&1; then
+            exit 0
+          fi
+          {
+            echo "### $PKG is not on npmjs.com"
+            echo
+            echo "Trusted publishing is configured on an existing package's settings"
+            echo "page, so the first version has to be published once by hand:"
+            echo
+            echo '```sh'
+            echo "git checkout $GITHUB_SHA"
+            echo 'npm login'
+            echo 'npm ci && npm run build'
+            echo 'npm publish --access public'
+            echo "npm trust github $PKG --file publish.yml --repo $GITHUB_REPOSITORY"
+            echo '```'
+            echo
+            echo "Then re-run this workflow: it publishes the next version unattended."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::$PKG does not exist on $NPM_REGISTRY yet; publish the first version by hand and register publish.yml as its trusted publisher (see the job summary)."
+          exit 1
 
       - name: Check whether this version is already published
         id: published
@@ -169,10 +208,26 @@ jobs:
 
       - name: Publish with trusted publishing
         if: steps.published.outputs.skip != 'true'
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
         run: |
-          # npm reads the OIDC token from ACTIONS_ID_TOKEN_REQUEST_* (id-token: write)
-          # and attaches the provenance attestation automatically.
-          npm publish --registry "$NPM_REGISTRY" --access public
+          PKG="$(node -p "require('./package.json').name")"
+          npm config set provenance true
+          # npm trades the OIDC token from ACTIONS_ID_TOKEN_REQUEST_*
+          # (id-token: write) for a short-lived publish token and attaches the
+          # provenance attestation, so no secret is read here.
+          if npm publish --access public; then
+            exit 0
+          fi
+          # npm serves a brief read-after-write staleness, so a concurrent run
+          # can land this version between the check above and the publish. If
+          # the registry now reports it, the outcome this job wanted happened.
+          if npm view "$PKG@$VERSION" version --registry "$NPM_REGISTRY" >/dev/null 2>&1; then
+            echo "$PKG@$VERSION landed on the registry despite the error; accepting it."
+            exit 0
+          fi
+          echo "::error::npm publish failed. Confirm the trusted publisher names repository $GITHUB_REPOSITORY and workflow publish.yml, and that it allows direct publishing with npm publish (trusted publishers created after 2026-09-03 allow staged publishes only unless npm publish is selected)."
+          exit 1
 
       - name: Confirm the published version
         env:
@@ -192,7 +247,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: ${{ needs.verify.outputs.tag }}
 
@@ -241,7 +296,7 @@ jobs:
 
     steps:
       - name: Download the npm tarball
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v6
         with:
           name: npm-tarball
           path: dist

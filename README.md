@@ -745,15 +745,28 @@ published once by hand:
 
 ```bash
 npm login
+npm ci && npm run build
 npm publish --access public   # package.json sets publishConfig.access = public
 ```
 
-Then open `npmjs.com → @open1s/qsearch → Settings → Trusted Publisher → GitHub Actions` and set:
+Then register this workflow as the trusted publisher — on
+`npmjs.com → @open1s/qsearch → Settings → Trusted Publisher → GitHub Actions` with:
 
 - Organization or user: `open1s`
 - Repository: `qsearch`
 - Workflow filename: `publish.yml`
 - Environment: leave empty (this workflow declares no environment)
+- Allowed actions: keep **npm publish** ticked — publishers created after 2026-09-03 allow
+  staged publishes only unless direct publishing is selected
+
+or from a terminal with npm 11.12+:
+
+```bash
+npm trust github @open1s/qsearch --file publish.yml --repo open1s/qsearch
+```
+
+Until the package exists on npmjs.com, the `npm` job stops with these steps in its job
+summary instead of failing on `ENEEDAUTH`.
 
 After that a tag push publishes without any secret:
 
@@ -762,8 +775,9 @@ npm version patch            # or edit package.json and commit
 git push origin main --follow-tags
 ```
 
-The workflow installs npm `>= 11.5.1` on Node 24 to run the publish; the version check step
-skips publishing when that version is already on the registry, so re-runs are safe.
+The workflow installs npm 11 (trusted publishing needs `>= 11.5.1`) on Node 24 to run the
+publish; the version check step skips publishing when that version is already on the
+registry, so re-runs are safe.
 
 #### Container registry
 
