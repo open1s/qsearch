@@ -15,17 +15,22 @@ name: Publish
 #     Actions (organization open1s, repository qsearch, workflow publish.yml,
 #     environment empty, "npm publish" allowed) or from a terminal with:
 #       npm trust github @open1s/qsearch --file publish.yml --repo open1s/qsearch
-#   - npm rejects the token exchange with "package not found" both when the
-#     package is still unknown to the registry and when its configuration does
-#     not match this workflow, so the preflight step below reports which case a
-#     failure is and how to recover; a configuration also expires unless its
-#     first successful publish happens within 2 days of being created;
 #   - the publisher must be allowed to run `npm publish` directly: publishers
 #     created after 2026-09-03 default to staged publishes only;
 #   - every publish then uses a short-lived OIDC token and npm records a
 #     provenance attestation automatically;
-#   - a failed exchange names the fields that have to match instead of failing
-#     with a bare ENEEDAUTH from npm publish.
+#   - the exchange can be refused even by a correct configuration. The registry
+#     answers `OIDC token exchange error - package not found` for a package it
+#     cannot resolve for that identity, and that one body covers every cause:
+#     the package is not on npmjs.com yet, its entry has not propagated yet, or
+#     the identity the entry names does not match this workflow. Two of these
+#     are outside this file's control — a package npm has never seen has no
+#     entry to resolve, and repositories created after 2026-07-15 use immutable
+#     OIDC subject claims (`repo:owner@<id>/repo@<id>:ref:...`), which npm still
+#     rejects for some repositories (npm/cli#9969, npm/cli#10265). The preflight
+#     step below therefore retries the exchange before believing it, prints what
+#     it measured, and the job falls back to a bootstrap token while the
+#     exchange is refused, so a release never stalls on the registry.
 #
 # The only registry involved is https://registry.npmjs.org (pinned on every npm command)
 # and GitHub Container Registry for the image. No other registry is configured.
@@ -137,7 +142,9 @@ jobs:
 
     # id-token: write is what makes trusted publishing work: npm exchanges this
     # GitHub OIDC token for a short-lived publish token and signs a provenance
-    # attestation. No NPM_TOKEN / NODE_AUTH_TOKEN secret is read anywhere below.
+    # attestation. The only secret this job reads is NPM_TOKEN, and only while
+    # the exchange is refused (see the bootstrap step); on the OIDC path no
+    # token is read at all.
     permissions:
       contents: read
       id-token: write
@@ -167,65 +174,82 @@ jobs:
           npm ci
           npm run build
 
-      # npm trades this job's OIDC identity for a publish token, and a bare
-      # ENEEDAUTH from `npm publish` says nothing about which field npm
-      # rejected. Exchanging the identity up front reports that directly, and
-      # proves the pending configuration is still inside its 2 day window.
+      # npm trades this job's OIDC identity for a publish token. The same 404
+      # body ("package not found") covers an unpublished package, an entry npm
+      # has not activated yet and an identity the entry does not match, so this
+      # step retries the exchange before believing it and records what it
+      # measured. It does not fail the job: the next steps either take the OIDC
+      # path or the bootstrap-token path.
       - name: Check the trusted publisher accepts this workflow
+        id: exchange
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set -euo pipefail
+          set -uo pipefail
           PKG="$(node -p "require('./package.json').name")"
-          TOKEN="$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=npm:registry.npmjs.org" \
-            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);if(!j.value){console.error("no OIDC token:",s);process.exit(1)}console.log(j.value)})')"
+          OIDC="$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=npm:registry.npmjs.org")" || {
+            echo "::error::no OIDC token: this job needs permissions: id-token: write"
+            exit 1
+          }
+          TOKEN="$(printf '%s' "$OIDC" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const v=JSON.parse(s).value;if(!v){console.error("the OIDC response carries no token");process.exit(1)}process.stdout.write(v)})')"
           printf '%s' "$TOKEN" > "$RUNNER_TEMP/oidc.jwt"
-          node -e 'const t=require("fs").readFileSync(process.env.RUNNER_TEMP+"/oidc.jwt","utf8");const c=JSON.parse(Buffer.from(t.split(".")[1],"base64url"));console.log("OIDC identity:",JSON.stringify({repository:c.repository,workflow_ref:c.workflow_ref,ref:c.ref,environment:c.environment??null}))'
+          node -e 'const t=require("fs").readFileSync(process.env.RUNNER_TEMP+"/oidc.jwt","utf8");const c=JSON.parse(Buffer.from(t.split(".")[1],"base64url"));console.log("OIDC identity:",JSON.stringify({sub:c.sub,repository:c.repository,workflow_ref:c.workflow_ref,ref:c.ref,environment:c.environment??null}))'
           NAME="$(node -p "encodeURIComponent(require('./package.json').name)")"
           BODY="$(mktemp)"
-          STATUS="$(curl -sS -o "$BODY" -w '%{http_code}' -X POST \
-            -H "Authorization: Bearer $TOKEN" \
-            "https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/$NAME")"
+          STATUS=""
+          # An entry created a moment ago, and one npm is still propagating,
+          # both answer 404 for a while; retry before treating it as a refusal.
+          for WAIT in 0 20 40 80; do
+            if [ "$WAIT" -gt 0 ]; then
+              echo "retrying the exchange in ${WAIT}s"
+              sleep "$WAIT"
+            fi
+            STATUS="$(curl -sS -o "$BODY" -w '%{http_code}' -X POST \
+              -H "Authorization: Bearer $TOKEN" \
+              "https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/$NAME")"
+            echo "exchange: HTTP $STATUS $(head -c 300 "$BODY")"
+            [ "$STATUS" = "200" ] && break
+          done
           if [ "$STATUS" = "200" ]; then
             echo "the trusted publisher accepts $PKG"
+            echo "ok=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          echo "ok=false" >> "$GITHUB_OUTPUT"
+          PUBLISHED="$(npm view "$PKG" version --registry "$NPM_REGISTRY" 2>/dev/null || true)"
+          SUBJECT="$(gh api "repos/$GITHUB_REPOSITORY/actions/oidc/customization/sub" 2>/dev/null || true)"
           {
-            echo "### npm refused this workflow's OIDC identity for $PKG"
+            echo "### npm refused this workflow's OIDC identity for \`$PKG\`"
             echo
-            echo "HTTP $STATUS: \`$(cat "$BODY")\`"
+            echo "Last exchange: HTTP $STATUS \`$(cat "$BODY")\`"
             echo
-            echo "npm answers this same way when the package is not on npmjs.com yet and"
-            echo "when its trusted publisher does not match, so check both:"
+            echo "| what the registry can see | value |"
+            echo "|---|---|"
+            echo "| package version on npmjs.com | \`${PUBLISHED:-not published}\` |"
+            echo "| this repo's OIDC subject setting | \`${SUBJECT:-unreadable}\` |"
             echo
-            echo "1. Is \`$PKG\` published?"
+            echo "The 404 body is the same for every cause below, so read it as \"this"
+            echo "package cannot be resolved for this identity\", not as a name problem:"
             echo
-            echo '```sh'
-            echo "npm view $PKG version --registry https://registry.npmjs.org"
-            echo '```'
+            echo "1. \`$PKG\` is not on npmjs.com. Trusted publishing resolves a package's"
+            echo "   entries, so a package npm has never seen cannot be created by OIDC."
+            echo "   The job now publishes it with the \`NPM_TOKEN\` secret, or asks for one."
             echo
-            echo "   npm only exchanges an OIDC token for a package the registry already"
-            echo "   knows, so the first version of a new package has to be published once"
-            echo "   with a login (it is what bootstraps the package):"
+            echo "2. This repository uses immutable OIDC subject claims"
+            echo "   (\`repo:owner@<id>/repo@<id>:ref:...\`, forced for repositories created"
+            echo "   after 2026-07-15 and not switchable off) and npm rejects that format"
+            echo "   for some repositories (npm/cli#9969); npm/cli#10265 also records the"
+            echo "   same 404 from a correct entry for hours before it activates."
             echo
-            echo '```sh'
-            echo "git checkout $GITHUB_SHA"
-            echo 'npm login'
-            echo 'npm ci && npm run build'
-            echo "npm publish --access public"
-            echo '```'
+            echo "3. The entry does not match this workflow exactly: organization/repository"
+            echo "   \`$GITHUB_REPOSITORY\`, workflow filename \`publish.yml\` (filename plus"
+            echo "   extension), environment empty, and \`npm publish\` among the allowed"
+            echo "   actions."
             echo
-            echo "2. Does the trusted publisher match this workflow exactly?"
-            echo
-            echo "- organization/repository: \`$GITHUB_REPOSITORY\`"
-            echo "- workflow filename: \`publish.yml\` (filename only, extension included)"
-            echo "- environment name: empty (this workflow declares none)"
-            echo "- allowed actions: includes \`npm publish\`, not staged publishes only"
-            echo
-            echo "Either way the configuration has to complete its first successful"
-            echo "publish within 2 days of being created, or it expires."
+            echo "The bootstrap-token step below records which path this release took."
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "::error::npm refused the OIDC token exchange for $PKG (HTTP $STATUS): $(cat "$BODY")"
-          exit 1
+          exit 0
 
       - name: Check whether this version is already published
         id: published
@@ -241,7 +265,7 @@ jobs:
           fi
 
       - name: Publish with trusted publishing
-        if: steps.published.outputs.skip != 'true'
+        if: steps.exchange.outputs.ok == 'true' && steps.published.outputs.skip != 'true'
         env:
           VERSION: ${{ needs.verify.outputs.version }}
         run: |
@@ -263,7 +287,46 @@ jobs:
           echo "::error::npm publish failed. Confirm the trusted publisher names repository $GITHUB_REPOSITORY and workflow publish.yml, and that it allows direct publishing with npm publish (trusted publishers created after 2026-09-03 allow staged publishes only unless npm publish is selected)."
           exit 1
 
+      # The exchange above is the only proof that OIDC can publish this package,
+      # and npm cannot create a package it does not resolve yet. While the
+      # exchange is refused, a bootstrap token keeps the release moving: it
+      # publishes this version and, once npm accepts the exchange, the OIDC path
+      # above takes over again on its own.
+      - name: Publish with the bootstrap token
+        if: steps.exchange.outputs.ok != 'true' && steps.published.outputs.skip != 'true'
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          set -uo pipefail
+          PKG="$(node -p "require('./package.json').name")"
+          if [ -z "${NPM_TOKEN:-}" ]; then
+            echo "::error::npm refused the OIDC exchange for $PKG and this repository has no NPM_TOKEN secret. Either add an npm automation token as NPM_TOKEN, or publish $PKG@$VERSION once by hand (npm login && npm ci && npm run build && npm publish --access public); trusted publishing can only publish a package npm already resolves."
+            exit 1
+          fi
+          npm config set provenance true
+          npm config set "//registry.npmjs.org/:_authToken" "$NPM_TOKEN"
+          STATUS=0
+          npm publish --access public || STATUS=$?
+          npm config delete "//registry.npmjs.org/:_authToken"
+          if [ "$STATUS" != "0" ]; then
+            # npm serves a brief read-after-write staleness, so a concurrent run
+            # can land this version between the check above and the publish.
+            if npm view "$PKG@$VERSION" version --registry "$NPM_REGISTRY" >/dev/null 2>&1; then
+              echo "$PKG@$VERSION landed on the registry despite the error; accepting it."
+              exit 0
+            fi
+            echo "::error::the bootstrap token could not publish $PKG@$VERSION (npm publish exited $STATUS)."
+            exit 1
+          fi
+          if ! npm view "$PKG@$VERSION" version --registry "$NPM_REGISTRY" >/dev/null 2>&1; then
+            echo "::error::$PKG@$VERSION is not on $NPM_REGISTRY. A token that may not bypass 2FA only stages the version, so it is probably waiting for approval at https://www.npmjs.com/package/$PKG; run 'npm stage list' or approve it on npmjs.com."
+            exit 1
+          fi
+          echo "published $PKG@$VERSION with the bootstrap token; trusted publishing resumes once npm accepts the OIDC exchange." >> "$GITHUB_STEP_SUMMARY"
+
       - name: Confirm the published version
+        if: steps.published.outputs.skip != 'true'
         env:
           VERSION: ${{ needs.verify.outputs.version }}
         run: |
