@@ -299,10 +299,13 @@ jobs:
           # npm serves a brief read-after-write staleness, so a concurrent run
           # can land this version between the check above and the publish. If
           # the registry now reports it, the outcome this job wanted happened.
-          if npm view "$PKG@$VERSION" version --registry "$NPM_REGISTRY" >/dev/null 2>&1; then
-            echo "$PKG@$VERSION landed on the registry despite the error; accepting it."
-            exit 0
-          fi
+          for WAIT in 0 20 40; do
+            [ "$WAIT" -gt 0 ] && sleep "$WAIT"
+            if npm view "$PKG@$VERSION" version --registry "$NPM_REGISTRY" >/dev/null 2>&1; then
+              echo "$PKG@$VERSION landed on the registry despite the error; accepting it."
+              exit 0
+            fi
+          done
           echo "::error::npm publish failed. Confirm the trusted publisher names repository $GITHUB_REPOSITORY and workflow publish.yml, and that it allows direct publishing with npm publish (trusted publishers created after 2026-09-03 allow staged publishes only unless npm publish is selected)."
           exit 1
 
@@ -332,15 +335,37 @@ jobs:
           if [ "$STATUS" != "0" ]; then
             # npm serves a brief read-after-write staleness, so a concurrent run
             # can land this version between the check above and the publish.
-            if npm view "$PKG@$VERSION" version --registry "$NPM_REGISTRY" >/dev/null 2>&1; then
+            LANDED=false
+            for WAIT in 0 20 40; do
+              [ "$WAIT" -gt 0 ] && sleep "$WAIT"
+              if npm view "$PKG@$VERSION" version --registry "$NPM_REGISTRY" >/dev/null 2>&1; then
+                LANDED=true
+                break
+              fi
+            done
+            if [ "$LANDED" = true ]; then
               echo "$PKG@$VERSION landed on the registry despite the error; accepting it."
               exit 0
             fi
             echo "::error::the bootstrap token could not publish $PKG@$VERSION (npm publish exited $STATUS)."
             exit 1
           fi
-          if ! npm view "$PKG@$VERSION" version --registry "$NPM_REGISTRY" >/dev/null 2>&1; then
-            echo "::error::$PKG@$VERSION is not on $NPM_REGISTRY. A token that may not bypass 2FA only stages the version, so it is probably waiting for approval at https://www.npmjs.com/package/$PKG; run 'npm stage list' or approve it on npmjs.com."
+          # A publish returns before the registry serves the version, so the
+          # immediate 404 that follows a successful publish is not evidence that
+          # the version is missing.
+          LANDED=false
+          for WAIT in 0 15 30 60 120 180; do
+            if [ "$WAIT" -gt 0 ]; then
+              echo "$PKG@$VERSION is not resolvable yet; retrying in ${WAIT}s"
+              sleep "$WAIT"
+            fi
+            if npm view "$PKG@$VERSION" version --registry "$NPM_REGISTRY" >/dev/null 2>&1; then
+              LANDED=true
+              break
+            fi
+          done
+          if [ "$LANDED" != true ]; then
+            echo "::error::$PKG@$VERSION is not on $NPM_REGISTRY 405s after the token publish reported success. A token that may not bypass 2FA only stages the version, so it is probably waiting for approval at https://www.npmjs.com/package/$PKG; approve it on npmjs.com."
             exit 1
           fi
           echo "published $PKG@$VERSION with the bootstrap token; trusted publishing resumes once npm accepts the OIDC exchange." >> "$GITHUB_STEP_SUMMARY"
@@ -420,8 +445,27 @@ jobs:
         env:
           VERSION: ${{ needs.verify.outputs.version }}
         run: |
+          set -uo pipefail
           PKG="$(node -p "require('./package.json').name")"
-          npm view "$PKG@$VERSION" version dist.tarball --registry "$NPM_REGISTRY"
+          SPEC="$PKG@$VERSION"
+          # A publish returns before the registry serves the version: npm prints
+          # "Your package is being processed and may take a few minutes to
+          # become available", and a query straight afterwards answers 404. That
+          # 404 says nothing about the release, so poll instead of reading it as
+          # a missing package.
+          for WAIT in 0 15 30 60 120 180; do
+            if [ "$WAIT" -gt 0 ]; then
+              echo "$SPEC is not resolvable yet; retrying in ${WAIT}s"
+              sleep "$WAIT"
+            fi
+            if OUT="$(npm view "$SPEC" version dist.tarball --registry "$NPM_REGISTRY" 2>&1)"; then
+              printf '%s\n' "$OUT"
+              exit 0
+            fi
+          done
+          printf '%s\n' "$OUT" | tail -3
+          echo "::error::$SPEC is not on $NPM_REGISTRY after 405s. The publish reported success, so look for a staged or rejected version at https://www.npmjs.com/package/$PKG."
+          exit 1
 
   docker:
     name: Publish container image
