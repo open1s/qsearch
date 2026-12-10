@@ -15,15 +15,17 @@ name: Publish
 #     Actions (organization open1s, repository qsearch, workflow publish.yml,
 #     environment empty, "npm publish" allowed) or from a terminal with:
 #       npm trust github @open1s/qsearch --file publish.yml --repo open1s/qsearch
-#   - a package that is not on npmjs.com yet can be created this way too: the
-#     configuration stays pending until its first successful publish, which has
-#     to happen within 2 days of creating the configuration or it expires;
+#   - npm rejects the token exchange with "package not found" both when the
+#     package is still unknown to the registry and when its configuration does
+#     not match this workflow, so the preflight step below reports which case a
+#     failure is and how to recover; a configuration also expires unless its
+#     first successful publish happens within 2 days of being created;
 #   - the publisher must be allowed to run `npm publish` directly: publishers
 #     created after 2026-09-03 default to staged publishes only;
 #   - every publish then uses a short-lived OIDC token and npm records a
 #     provenance attestation automatically;
-#   - the preflight step reports which field npm rejected when the token
-#     exchange fails, instead of a bare ENEEDAUTH.
+#   - a failed exchange names the fields that have to match instead of failing
+#     with a bare ENEEDAUTH from npm publish.
 #
 # The only registry involved is https://registry.npmjs.org (pinned on every npm command)
 # and GitHub Container Registry for the image. No other registry is configured.
@@ -192,17 +194,35 @@ jobs:
             echo
             echo "HTTP $STATUS: \`$(cat "$BODY")\`"
             echo
-            echo "The trusted publisher on npmjs.com (package -> Settings -> Trusted"
-            echo "publishers) has to match this workflow exactly:"
+            echo "npm answers this same way when the package is not on npmjs.com yet and"
+            echo "when its trusted publisher does not match, so check both:"
+            echo
+            echo "1. Is \`$PKG\` published?"
+            echo
+            echo '```sh'
+            echo "npm view $PKG version --registry https://registry.npmjs.org"
+            echo '```'
+            echo
+            echo "   npm only exchanges an OIDC token for a package the registry already"
+            echo "   knows, so the first version of a new package has to be published once"
+            echo "   with a login (it is what bootstraps the package):"
+            echo
+            echo '```sh'
+            echo "git checkout $GITHUB_SHA"
+            echo 'npm login'
+            echo 'npm ci && npm run build'
+            echo "npm publish --access public"
+            echo '```'
+            echo
+            echo "2. Does the trusted publisher match this workflow exactly?"
             echo
             echo "- organization/repository: \`$GITHUB_REPOSITORY\`"
             echo "- workflow filename: \`publish.yml\` (filename only, extension included)"
             echo "- environment name: empty (this workflow declares none)"
             echo "- allowed actions: includes \`npm publish\`, not staged publishes only"
             echo
-            echo "A configuration created for a package that does not exist yet stays"
-            echo "pending until its first successful publish, and expires 2 days after"
-            echo "it was created."
+            echo "Either way the configuration has to complete its first successful"
+            echo "publish within 2 days of being created, or it expires."
           } >> "$GITHUB_STEP_SUMMARY"
           echo "::error::npm refused the OIDC token exchange for $PKG (HTTP $STATUS): $(cat "$BODY")"
           exit 1
@@ -249,32 +269,6 @@ jobs:
         run: |
           PKG="$(node -p "require('./package.json').name")"
           npm view "$PKG@$VERSION" version dist.tarball --registry "$NPM_REGISTRY"
-
-  # TEMPORARY diagnostic: does the npm trusted publisher require the GitHub
-  # environment "qsearch"? Deleted as soon as the answer is known.
-  probe-environment:
-    name: Probe trusted publisher (temporary)
-    runs-on: ubuntu-latest
-    environment: qsearch
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v6
-      - name: Exchange the OIDC identity with environment qsearch
-        run: |
-          set -euo pipefail
-          PKG="@open1s/qsearch"
-          TOKEN="$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=npm:registry.npmjs.org" \
-            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{console.log(JSON.parse(s).value)})')"
-          printf '%s' "$TOKEN" > "$RUNNER_TEMP/jwt"
-          node -e 'const t=require("fs").readFileSync(process.env.RUNNER_TEMP+"/jwt","utf8");const c=JSON.parse(Buffer.from(t.split(".")[1],"base64url"));console.log("identity:",JSON.stringify({repository:c.repository,workflow_ref:c.workflow_ref,environment:c.environment??null}))'
-          NAME="$(node -p "encodeURIComponent('@open1s/qsearch')")"
-          curl -sS -o "$RUNNER_TEMP/body" -w 'exchange status=%{http_code}\n' -X POST \
-            -H "Authorization: Bearer $TOKEN" \
-            "https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/$NAME"
-          cat "$RUNNER_TEMP/body"; echo
 
   docker:
     name: Publish container image
