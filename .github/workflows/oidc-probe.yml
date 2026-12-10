@@ -1,0 +1,33 @@
+name: OIDC probe
+
+# Temporary diagnostic: reports how registry.npmjs.org answers this repository's
+# OIDC token for several package names, so a "package not found" exchange error
+# can be attributed to the package or to the token's subject claim format.
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  probe:
+    name: Probe the token exchange
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run the exchange against known and unknown packages
+        run: |
+          set -uo pipefail
+          TOKEN=$(curl -sS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=npm:registry.npmjs.org" | jq -r .value)
+          echo "token length: ${#TOKEN}"
+          echo "$TOKEN" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null \
+            | jq -c '{iss, sub, repository, workflow_ref, ref, environment}'
+          for PKG in "@open1s/qsearch" "@open1s/jsbos" "@open1s/nonexistent-probe-pkg"; do
+            ENC=$(printf '%s' "$PKG" | jq -sRr @uri)
+            echo "== $PKG"
+            curl -sS -o /tmp/body -w 'HTTP %{http_code}\n' -X POST \
+              -H "Authorization: Bearer $TOKEN" \
+              "https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/$ENC"
+            cat /tmp/body; echo
+          done
