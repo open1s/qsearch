@@ -7,4 +7,5 @@ build/
 .github/prompts
 release
 .scratch/
+.tmp/
 dist/
