@@ -42,11 +42,14 @@ name: Publish
 #      publish runs `npm trust github @open1s/qsearch --file publish.yml --repo
 #      open1s/qsearch`, which binds the entry to this repository's own identity,
 #      then re-tests the exchange and reports the result.
-#   3. Read that report. HTTP 200 means later releases publish over OIDC and
+#   3. Read that report. HTTP 201 means later releases publish over OIDC and
 #      NPM_TOKEN can be revoked. A persistent 404 with a registered entry is
 #      npm/cli#9969 — this repository was created after 2026-07-15, so its OIDC
 #      subject carries immutable ids and cannot be switched back to the legacy
 #      format — and the token path stays until npm fixes the accept side.
+#
+# The exchange answers 201 Created, not 200, when it issues the token; a check
+# that accepts only 200 reads every success as a refusal.
 #
 # The only registry involved is https://registry.npmjs.org (pinned on every npm command)
 # and GitHub Container Registry for the image. No other registry is configured.
@@ -225,9 +228,9 @@ jobs:
               -H "Authorization: Bearer $TOKEN" \
               "https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/$NAME")"
             echo "exchange: HTTP $STATUS $(head -c 300 "$BODY")"
-            [ "$STATUS" = "200" ] && break
+            case "$STATUS" in 200|201) break;; esac
           done
-          if [ "$STATUS" = "200" ]; then
+          if [ "$STATUS" = "200" ] || [ "$STATUS" = "201" ]; then
             echo "the trusted publisher accepts $PKG"
             echo "ok=true" >> "$GITHUB_OUTPUT"
             exit 0
@@ -391,7 +394,7 @@ jobs:
               -H "Authorization: Bearer $JWT" \
               "https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/$NAME")"
             echo "exchange after registering: HTTP $STATUS"
-            [ "$STATUS" = "200" ] && break
+            case "$STATUS" in 200|201) break;; esac
           done
           {
             echo "### $PKG@$VERSION published with the bootstrap token"
@@ -401,7 +404,7 @@ jobs:
             echo "| publisher for \`$GITHUB_REPOSITORY\` / \`publish.yml\` | $TRUST |"
             echo "| exchange after registering | HTTP $STATUS |"
             echo
-            if [ "$STATUS" = "200" ]; then
+            if [ "$STATUS" = "200" ] || [ "$STATUS" = "201" ]; then
               echo "The next release publishes over OIDC and needs no token; the"
               echo "\`NPM_TOKEN\` secret can be revoked once you have watched one."
             else
