@@ -10,20 +10,20 @@ name: Publish
 #   release - create the GitHub Release and attach the npm tarball
 #
 # npm Trusted Publishing setup (no NPM_TOKEN secret involved):
-#   - a trusted publisher hangs off a package that already exists, so the first
-#     version has to be published once by hand:
-#       npm login && npm ci && npm run build && npm publish --access public
-#   - then register this workflow as its trusted publisher, either on
-#     npmjs.com -> @open1s/qsearch -> Settings -> Trusted Publisher -> GitHub
+#   - register this workflow as the package's trusted publisher, either on
+#     npmjs.com -> @open1s/qsearch -> Settings -> Trusted publishers -> GitHub
 #     Actions (organization open1s, repository qsearch, workflow publish.yml,
-#     environment empty) or from a terminal with:
+#     environment empty, "npm publish" allowed) or from a terminal with:
 #       npm trust github @open1s/qsearch --file publish.yml --repo open1s/qsearch
+#   - a package that is not on npmjs.com yet can be created this way too: the
+#     configuration stays pending until its first successful publish, which has
+#     to happen within 2 days of creating the configuration or it expires;
 #   - the publisher must be allowed to run `npm publish` directly: publishers
 #     created after 2026-09-03 default to staged publishes only;
-#   - afterwards every tag push publishes with a short-lived OIDC token and npm
-#     records a provenance attestation automatically;
-#   - when the package is not on npmjs.com yet the npm job stops with these
-#     steps in the job summary instead of failing on ENEEDAUTH.
+#   - every publish then uses a short-lived OIDC token and npm records a
+#     provenance attestation automatically;
+#   - the preflight step reports which field npm rejected when the token
+#     exchange fails, instead of a bare ENEEDAUTH.
 #
 # The only registry involved is https://registry.npmjs.org (pinned on every npm command)
 # and GitHub Container Registry for the image. No other registry is configured.
@@ -164,33 +164,46 @@ jobs:
           npm ci
           npm run build
 
-      # The trusted publisher lives on the package's settings page on
-      # npmjs.com, so a package that does not exist yet cannot be published
-      # this way: npm refuses the token exchange with ENEEDAUTH. Fail here
-      # with the recovery steps instead of a bare auth error.
-      - name: Require the package to exist on npmjs.com
+      # npm trades this job's OIDC identity for a publish token, and a bare
+      # ENEEDAUTH from `npm publish` says nothing about which field npm
+      # rejected. Exchanging the identity up front reports that directly, and
+      # proves the pending configuration is still inside its 2 day window.
+      - name: Check the trusted publisher accepts this workflow
         run: |
+          set -euo pipefail
           PKG="$(node -p "require('./package.json').name")"
-          if npm view "$PKG" version --registry "$NPM_REGISTRY" >/dev/null 2>&1; then
+          TOKEN="$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=npm:registry.npmjs.org" \
+            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);if(!j.value){console.error("no OIDC token:",s);process.exit(1)}console.log(j.value)})')"
+          printf '%s' "$TOKEN" > "$RUNNER_TEMP/oidc.jwt"
+          node -e 'const t=require("fs").readFileSync(process.env.RUNNER_TEMP+"/oidc.jwt","utf8");const c=JSON.parse(Buffer.from(t.split(".")[1],"base64url"));console.log("OIDC identity:",JSON.stringify({repository:c.repository,workflow_ref:c.workflow_ref,ref:c.ref,environment:c.environment??null}))'
+          NAME="$(node -p "encodeURIComponent(require('./package.json').name)")"
+          BODY="$(mktemp)"
+          STATUS="$(curl -sS -o "$BODY" -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $TOKEN" \
+            "https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/$NAME")"
+          if [ "$STATUS" = "200" ]; then
+            echo "the trusted publisher accepts $PKG"
             exit 0
           fi
           {
-            echo "### $PKG is not on npmjs.com"
+            echo "### npm refused this workflow's OIDC identity for $PKG"
             echo
-            echo "Trusted publishing is configured on an existing package's settings"
-            echo "page, so the first version has to be published once by hand:"
+            echo "HTTP $STATUS: \`$(cat "$BODY")\`"
             echo
-            echo '```sh'
-            echo "git checkout $GITHUB_SHA"
-            echo 'npm login'
-            echo 'npm ci && npm run build'
-            echo 'npm publish --access public'
-            echo "npm trust github $PKG --file publish.yml --repo $GITHUB_REPOSITORY"
-            echo '```'
+            echo "The trusted publisher on npmjs.com (package -> Settings -> Trusted"
+            echo "publishers) has to match this workflow exactly:"
             echo
-            echo "Then re-run this workflow: it publishes the next version unattended."
+            echo "- organization/repository: \`$GITHUB_REPOSITORY\`"
+            echo "- workflow filename: \`publish.yml\` (filename only, extension included)"
+            echo "- environment name: empty (this workflow declares none)"
+            echo "- allowed actions: includes \`npm publish\`, not staged publishes only"
+            echo
+            echo "A configuration created for a package that does not exist yet stays"
+            echo "pending until its first successful publish, and expires 2 days after"
+            echo "it was created."
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "::error::$PKG does not exist on $NPM_REGISTRY yet; publish the first version by hand and register publish.yml as its trusted publisher (see the job summary)."
+          echo "::error::npm refused the OIDC token exchange for $PKG (HTTP $STATUS): $(cat "$BODY")"
           exit 1
 
       - name: Check whether this version is already published
