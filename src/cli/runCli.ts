@@ -152,11 +152,11 @@ function getDaemonActionTimeoutMs(
     if (path === '/fetch-web') {
         return parsePositiveTimeout(process.env.QSEARCH_DAEMON_ACTION_TIMEOUT_MS, 60000);
     }
-    if (transport.daemonUrlExplicit) {
-        return parsePositiveTimeout(process.env.QSEARCH_DAEMON_ACTION_TIMEOUT_MS, 15000);
-    }
-
-    return parsePositiveTimeout(process.env.QSEARCH_DAEMON_DISCOVERY_TIMEOUT_MS, 300);
+    // 隐式与显式 --daemon-url 的非 /fetch-web 路径都使用真正的动作超时。
+    // 旧实现把 300ms 的“发现探测”超时套在整个动作请求上，导致任何真实搜索（1-10s）
+    // 都以 daemon_timeout 失败且不会回退到直连执行。daemon 要么可达且能在动作超时内
+    // 完成，要么连接被拒（ECONNREFUSED）从而触发直连回退。
+    return parsePositiveTimeout(process.env.QSEARCH_DAEMON_ACTION_TIMEOUT_MS, 15000);
 }
 
 function extractDaemonTransportArgs(argv: string[]): DaemonTransportArgs {
